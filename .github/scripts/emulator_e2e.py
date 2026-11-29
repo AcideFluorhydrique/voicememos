@@ -1160,6 +1160,148 @@ def step_light_appearance_under_force_dark():
 	wait_for(rid='record_button', timeout=30)
 
 
+# the shortcut contract, the action and extras are fixed to the release package name
+APP_ID = 'io.github.acidefluorhydrique.voicememos'
+SHORTCUT_HANDLER = 'com.eva.feature_widget.shortcut.ShortcutHandlerActivity'
+SHORTCUT_PICKER = 'com.eva.feature_widget.shortcut.ShortcutConfigActivity'
+
+
+def run_shortcut(action, token=None):
+	"""Fire a shortcut the way an automation app replays it."""
+	command = (f'am start -n {PKG}/{SHORTCUT_HANDLER} -a {APP_ID}.action.RUN_SHORTCUT '
+	           f'--es {APP_ID}.extra_shortcut_action {action}')
+	if token:
+		command += f' --es {APP_ID}.extra_shortcut_token {token}'
+	sh(command)
+
+
+def focused_package():
+	m = re.search(r'mCurrentFocus=Window\{\S+ \S+ ([\w.]+)/', sh('dumpsys window windows'))
+	return m.group(1) if m else ''
+
+
+def step_shortcut_without_token_is_ignored():
+	"""Any app can reach the exported handler, only shortcuts made in the picker may record."""
+	home()
+	time.sleep(1)
+	before = recordings()
+	run_shortcut('toggle_record_stop')
+	time.sleep(6)
+	assert not any(n not in before for n in recordings()), 'a shortcut without a token recorded'
+	launch()
+	wait_for(rid='record_button', timeout=20)
+	assert find(rid='recording_indicator') is None, 'a shortcut without a token started recording'
+
+
+def step_shortcut_records_from_background():
+	"""The picker makes a shortcut, which records and stops with the app in the background."""
+	sh(f'am start -a android.intent.action.CREATE_SHORTCUT -n {PKG}/{SHORTCUT_PICKER}')
+	wait_for(text='Choose an action', timeout=20)
+	shot('shortcut-picker')
+	tap(text='Toggle record / stop')
+	time.sleep(1)
+	prefs = sh(f'run-as {PKG} cat shared_prefs/shortcut_token.xml')
+	m = re.search(r'<string name="token">([^<]+)</string>', prefs)
+	if not m:
+		# the release build is not debuggable, its token cannot be read from outside
+		print('  release build, the token cannot be read, checked the picker only', flush=True)
+		return
+	token = m.group(1)
+
+	home()
+	time.sleep(2)
+	before = recordings()
+	run_shortcut('toggle_record_stop', token)
+	time.sleep(2)
+	assert focused_package() != PKG, 'running the shortcut brought the app to the screen'
+	time.sleep(5)
+	run_shortcut('toggle_record_stop', token)
+	name = wait_new_recording(before, timeout=30)
+	print(f'  recorded from the background: {name}', flush=True)
+	launch()
+	wait_for(rid='record_button', timeout=20)
+
+
+def step_pause_on_incoming_call():
+	"""With the setting on, a ringing phone pauses the recording."""
+	open_settings()
+	switch = wait_for(rid='switch_pause_on_call')
+	if not switch.checked:
+		tap_node(switch)
+	settings_back()
+	try:
+		start_recording()
+		time.sleep(2)
+		adb('emu', 'gsm', 'call', '5551234')
+		time.sleep(4)
+		shot('incoming-call')
+		wait_for(text='Paused', timeout=20)
+	finally:
+		adb('emu', 'gsm', 'cancel', '5551234')
+		time.sleep(2)
+		go_home()
+		if find(rid='recording_indicator') is not None:
+			tap(rid='record_button')
+		open_settings()
+		if wait_for(rid='switch_pause_on_call').checked:
+			tap(rid='switch_pause_on_call')
+		settings_back()
+
+
+ENGLISH_ON_SCREEN = ('All Recordings', 'Search', 'Appearance', 'Format', 'Stereo Recording',
+                     'Skip Silence', 'Recording Name', 'Back')
+
+
+def step_chinese_interface():
+	"""The interface in both Chinese scripts, with no English left in it."""
+	if API < 33:
+		print('  per app languages need android 13, skipped', flush=True)
+		return
+	try:
+		for locale, title, settings, appearance in (('zh-TW', '所有錄音', '設定', '外觀'),
+		                                            ('zh-CN', '所有录音', '设置', '外观')):
+			sh(f'cmd locale set-app-locales {PKG} --locales {locale}')
+			time.sleep(3)
+			launch()
+			wait_for(text=title, timeout=20)
+			shot(f'home-{locale}')
+			tap(desc=settings)
+			wait_for(text=appearance)
+			shot(f'settings-{locale}')
+			english = {t.casefold() for t in ENGLISH_ON_SCREEN}
+			left = [n.text for n in dump() if n.package == PKG and n.text.casefold() in english]
+			assert not left, f'English left in the {locale} settings: {left}'
+			back()
+			wait_for(text=title)
+	finally:
+		sh(f'cmd locale set-app-locales {PKG} --locales en-US')
+		time.sleep(3)
+		launch()
+	wait_for(text='All Recordings', timeout=20)
+
+
+def step_large_font():
+	"""At 130 % text size the controls stay on the screen and reachable."""
+	w, h = screen_size()
+	try:
+		sh('settings put system font_scale 1.3')
+		time.sleep(3)
+		launch()
+		record = wait_for(rid='record_button', timeout=20)
+		assert record.y2 <= h and record.x2 <= w, f'the record button is off the screen: {record}'
+		wait_for(desc='Settings')
+		wait_for(desc='Recently Deleted')
+		shot('large-font-memos')
+		open_settings()
+		scroll_to('Recording Name')
+		shot('large-font-settings')
+		settings_back()
+	finally:
+		sh('settings put system font_scale 1.0')
+		time.sleep(3)
+	wait_for(rid='record_button', timeout=20)
+
+
 def step_killed_in_background():
 	home()
 	time.sleep(2)
@@ -1251,6 +1393,11 @@ STEPS = [
 	step_rotation,
 	step_system_dark_mode,
 	step_light_appearance_under_force_dark,
+	step_shortcut_without_token_is_ignored,
+	step_shortcut_records_from_background,
+	step_pause_on_incoming_call,
+	step_chinese_interface,
+	step_large_font,
 	step_killed_in_background,
 	step_deep_links,
 	step_microphone_refused,
