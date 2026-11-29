@@ -1455,7 +1455,16 @@ def app_log(lines=80):
 	return '  app log:\n' + '\n'.join('    ' + l for l in out[-lines:])
 
 
+ANRS_SEEN = [0]
+
+
 def check_crash(where):
+	# the system shows no dialogs, a hang of the app is only in its log
+	anrs = [l for l in adb('logcat', '-d', '-b', 'system,main', '-s', 'ActivityManager:E').splitlines()
+	        if f'ANR in {PKG}' in l]
+	if len(anrs) > ANRS_SEEN[0]:
+		ANRS_SEEN[0] = len(anrs)
+		raise AssertionError(f'the app stopped responding after {where}: {anrs[-1].strip()}')
 	crash = adb('logcat', '-d', '-b', 'crash')
 	if f'Process: {PKG}' in crash:
 		with open(os.path.join(OUT, f'crash-{STATE["shots"]:03d}.txt'), 'w') as f:
@@ -1523,6 +1532,7 @@ def run_apk(apk):
 	seed_recording()
 	adb('install', '-r', '-g', apk, check=True, timeout=300)
 	adb('logcat', '-b', 'all', '-c')
+	ANRS_SEEN[0] = 0
 
 	results = []
 	for step in STEPS:
@@ -1617,6 +1627,10 @@ if __name__ == '__main__':
 	# keep the screen on and unlocked for the whole run
 	sh('svc power stayon true')
 	sh('wm dismiss-keyguard')
+	# no not responding or keeps stopping dialogs at all. Without a GPU the emulator's System UI
+	# and launcher hang over and over, their dialogs popped up under the test's taps. The app's
+	# own crashes and hangs are read from the log, see check_crash
+	sh('settings put global hide_error_dialogs 1')
 	# with gesture navigation a drag that starts near the edge is taken as back
 	sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton')
 	# that restarts System UI, which the emulator then often reports as not responding, let it
