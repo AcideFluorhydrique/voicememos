@@ -1439,7 +1439,7 @@ NOISY_TAGS = re.compile(r'\s(StrictMode|MessageQueue|Codec2Client|CCodec\w*|FMQ|
 APP_TAG = re.compile(r'\s[VDIWEF] ([A-Z][A-Z0-9_]+)\s*:')
 
 
-def app_log(lines=40):
+def app_log(lines=80):
 	"""What the app said while the step failed: its own log lines at every level, the
 	upper case tags it uses, and anyone's warnings and errors in its process."""
 	pid = sh(f'pidof {PKG}').strip().split()
@@ -1447,7 +1447,7 @@ def app_log(lines=40):
 		return '  app log: the app is not running'
 	out = []
 	for line in adb('logcat', '-d', '-t', '3000', f'--pid={pid[0]}').splitlines():
-		if NOISY_TAGS.search(line):
+		if NOISY_TAGS.search(line) or 'Accessing hidden' in line or '\tat ' in line:
 			continue
 		m = re.match(r'^\S+ \S+\s+\d+\s+\d+ ([VDIWEF]) ', line)
 		if APP_TAG.search(line) or (m and m.group(1) in 'WEF'):
