@@ -38,6 +38,7 @@ import kotlinx.datetime.LocalTime
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.collectLatest
 
 private const val LOGGER_TAG = "VOICE_RECORDER_SERVICE"
 
@@ -148,16 +149,20 @@ internal class VoiceRecorderService : LifecycleService() {
 	}
 
 	private fun observeChangingPhoneState() {
-		recorderState.onEach {
-			phoneStateObserverUseCase.checkIfAllowedAndRinging(
-				isRecording = it == RecorderState.RECORDING,
-				onPhoneRinging = {
-					phoneRingingToast()
-					onPauseRecording()
-				},
-			)
-
-		}.launchIn(lifecycleScope)
+		// the check below never returns, it watches the phone for as long as it runs. With
+		// onEach the first state, idle, was the only one ever seen and a ringing phone never
+		// paused a recording. collectLatest starts it over with every new recorder state.
+		lifecycleScope.launch {
+			recorderState.collectLatest { state ->
+				phoneStateObserverUseCase.checkIfAllowedAndRinging(
+					isRecording = state == RecorderState.RECORDING,
+					onPhoneRinging = {
+						phoneRingingToast()
+						onPauseRecording()
+					},
+				)
+			}
+		}
 	}
 
 

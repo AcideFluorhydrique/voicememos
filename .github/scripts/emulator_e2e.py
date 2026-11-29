@@ -79,6 +79,16 @@ BUILD_TOOLS = sorted(
 )[-1]
 
 
+APP_LABEL = ['']
+
+
+def label_of(apk):
+	out = subprocess.run([os.path.join(BUILD_TOOLS, 'aapt2'), 'dump', 'badging', apk],
+	                     capture_output=True, text=True).stdout
+	m = re.search(r"application-label:'([^']*)'", out)
+	return m.group(1) if m else 'Voice Memos'
+
+
 def package_of(apk):
 	return subprocess.run([os.path.join(BUILD_TOOLS, 'aapt2'), 'dump', 'packagename', apk],
 	                      capture_output=True, text=True).stdout.strip()
@@ -204,11 +214,42 @@ def find_all(nodes=None, **query):
 	return [node for node in nodes if matches(node, **query)]
 
 
+ANR_TEXT = re.compile(r"(.+?) (?:isn.t responding|keeps stopping|has stopped)", re.I)
+
+
+def foreign_dialog(nodes):
+	"""The app named in a not responding or keeps stopping dialog of the system, or None."""
+	for node in nodes:
+		m = ANR_TEXT.search(node.text)
+		if m:
+			return m.group(1).strip()
+	return None
+
+
+def dismiss_foreign_dialogs(nodes):
+	"""Close a not responding dialog about another app, the emulator's System UI and launcher
+	hang now and then, the dialog then covers the app. Ours is left for check_crash."""
+	name = foreign_dialog(nodes)
+	if name is None or name.startswith(APP_LABEL[0]):
+		return False
+	for label in ('Wait', 'Close app', 'OK', 'Close'):
+		button = find(nodes, text=label)
+		if button is not None:
+			print(f'  dismissed a dialog about {name!r} with {label!r}', flush=True)
+			tap_node(button, pause=1)
+			return True
+	back()
+	return True
+
+
 def wait_for(timeout=15, gone=False, **query):
 	"""The node once it is on screen, or True once it has left when gone is set."""
 	deadline = time.time() + timeout
 	while True:
-		node = find(**query)
+		nodes = dump()
+		if dismiss_foreign_dialogs(nodes):
+			continue
+		node = find(nodes, **query)
 		if gone and node is None:
 			return True
 		if not gone and node is not None:
@@ -831,14 +872,23 @@ def step_delete_by_swipe():
 	wait_memo(victim, gone=True)
 
 
-def step_change_one_left_behind():
-	"""A recording this install did not make, the system asks the user before every change.
+def left_behind(kind):
+	"""A fresh recording no install owns, each try gets its own so a retry starts clean."""
+	title = f'Left {kind} {time.strftime("%H%M%S")}'
+	push_recording(title)
+	wait_memo(title, timeout=20)
+	return title
 
-	Android 11 and up show a write or trash request, android 10 the dialog of the security
-	exception the change ran into. The recording is renamed and then deleted.
+
+def step_rename_one_left_behind():
+	"""A recording this install did not make, the system asks the user before the change.
+
+	Android 11 and up show a write request, android 10 the dialog of the security exception
+	the change ran into.
 	"""
-	renamed = SEED_TITLE + ' kept'
-	open_more(SEED_TITLE)
+	original = left_behind('rename')
+	renamed = original + ' kept'
+	open_more(original)
 	tap_lowest('Rename')
 	field = wait_for(cls='android.widget.EditText')
 	tap_node(field)
@@ -850,16 +900,18 @@ def step_change_one_left_behind():
 	assert allow_system_dialog(timeout=10), 'the system never asked to approve the rename'
 	wait_memo(renamed, timeout=20)
 
-	row = wait_memo(renamed)
+
+def step_delete_one_left_behind():
+	"""Delete a recording this install did not make, after the system's approval."""
+	title = left_behind('delete')
+	row = wait_memo(title)
 	w, _ = screen_size()
 	swipe(w * .85, row.center[1], w * .1, row.center[1], ms=400)
 	tap(rid='swipe_delete')
 	delete_alert()
 	shot('system-trash-approval')
-	asked = allow_system_dialog(timeout=10)
-	# android 10 keeps the write access the rename was given, it need not ask again
-	assert asked or API < 30, 'the system never asked to approve the delete'
-	wait_memo(renamed, gone=True)
+	assert allow_system_dialog(timeout=10), 'the system never asked to approve the delete'
+	wait_memo(title, gone=True, timeout=20)
 
 
 def step_recently_deleted():
@@ -1108,6 +1160,148 @@ def step_light_appearance_under_force_dark():
 	wait_for(rid='record_button', timeout=30)
 
 
+# the shortcut contract, the action and extras are fixed to the release package name
+APP_ID = 'io.github.acidefluorhydrique.voicememos'
+SHORTCUT_HANDLER = 'com.eva.feature_widget.shortcut.ShortcutHandlerActivity'
+SHORTCUT_PICKER = 'com.eva.feature_widget.shortcut.ShortcutConfigActivity'
+
+
+def run_shortcut(action, token=None):
+	"""Fire a shortcut the way an automation app replays it."""
+	command = (f'am start -n {PKG}/{SHORTCUT_HANDLER} -a {APP_ID}.action.RUN_SHORTCUT '
+	           f'--es {APP_ID}.extra_shortcut_action {action}')
+	if token:
+		command += f' --es {APP_ID}.extra_shortcut_token {token}'
+	sh(command)
+
+
+def focused_package():
+	m = re.search(r'mCurrentFocus=Window\{\S+ \S+ ([\w.]+)/', sh('dumpsys window windows'))
+	return m.group(1) if m else ''
+
+
+def step_shortcut_without_token_is_ignored():
+	"""Any app can reach the exported handler, only shortcuts made in the picker may record."""
+	home()
+	time.sleep(1)
+	before = recordings()
+	run_shortcut('toggle_record_stop')
+	time.sleep(6)
+	assert not any(n not in before for n in recordings()), 'a shortcut without a token recorded'
+	launch()
+	wait_for(rid='record_button', timeout=20)
+	assert find(rid='recording_indicator') is None, 'a shortcut without a token started recording'
+
+
+def step_shortcut_records_from_background():
+	"""The picker makes a shortcut, which records and stops with the app in the background."""
+	sh(f'am start -a android.intent.action.CREATE_SHORTCUT -n {PKG}/{SHORTCUT_PICKER}')
+	wait_for(text='Choose an action', timeout=20)
+	shot('shortcut-picker')
+	tap(text='Toggle record / stop')
+	time.sleep(1)
+	prefs = sh(f'run-as {PKG} cat shared_prefs/shortcut_token.xml')
+	m = re.search(r'<string name="token">([^<]+)</string>', prefs)
+	if not m:
+		# the release build is not debuggable, its token cannot be read from outside
+		print('  release build, the token cannot be read, checked the picker only', flush=True)
+		return
+	token = m.group(1)
+
+	home()
+	time.sleep(2)
+	before = recordings()
+	run_shortcut('toggle_record_stop', token)
+	time.sleep(2)
+	assert focused_package() != PKG, 'running the shortcut brought the app to the screen'
+	time.sleep(5)
+	run_shortcut('toggle_record_stop', token)
+	name = wait_new_recording(before, timeout=30)
+	print(f'  recorded from the background: {name}', flush=True)
+	launch()
+	wait_for(rid='record_button', timeout=20)
+
+
+def step_pause_on_incoming_call():
+	"""With the setting on, a ringing phone pauses the recording."""
+	open_settings()
+	switch = wait_for(rid='switch_pause_on_call')
+	if not switch.checked:
+		tap_node(switch)
+	settings_back()
+	try:
+		start_recording()
+		time.sleep(2)
+		adb('emu', 'gsm', 'call', '5551234')
+		time.sleep(4)
+		shot('incoming-call')
+		wait_for(text='Paused', timeout=20)
+	finally:
+		adb('emu', 'gsm', 'cancel', '5551234')
+		time.sleep(2)
+		go_home()
+		if find(rid='recording_indicator') is not None:
+			tap(rid='record_button')
+		open_settings()
+		if wait_for(rid='switch_pause_on_call').checked:
+			tap(rid='switch_pause_on_call')
+		settings_back()
+
+
+ENGLISH_ON_SCREEN = ('All Recordings', 'Search', 'Appearance', 'Format', 'Stereo Recording',
+                     'Skip Silence', 'Recording Name', 'Back')
+
+
+def step_chinese_interface():
+	"""The interface in both Chinese scripts, with no English left in it."""
+	if API < 33:
+		print('  per app languages need android 13, skipped', flush=True)
+		return
+	try:
+		for locale, title, settings, appearance in (('zh-TW', '所有錄音', '設定', '外觀'),
+		                                            ('zh-CN', '所有录音', '设置', '外观')):
+			sh(f'cmd locale set-app-locales {PKG} --locales {locale}')
+			time.sleep(3)
+			launch()
+			wait_for(text=title, timeout=20)
+			shot(f'home-{locale}')
+			tap(desc=settings)
+			wait_for(text=appearance)
+			shot(f'settings-{locale}')
+			english = {t.casefold() for t in ENGLISH_ON_SCREEN}
+			left = [n.text for n in dump() if n.package == PKG and n.text.casefold() in english]
+			assert not left, f'English left in the {locale} settings: {left}'
+			back()
+			wait_for(text=title)
+	finally:
+		sh(f'cmd locale set-app-locales {PKG} --locales en-US')
+		time.sleep(3)
+		launch()
+	wait_for(text='All Recordings', timeout=20)
+
+
+def step_large_font():
+	"""At 130 % text size the controls stay on the screen and reachable."""
+	w, h = screen_size()
+	try:
+		sh('settings put system font_scale 1.3')
+		time.sleep(3)
+		launch()
+		record = wait_for(rid='record_button', timeout=20)
+		assert record.y2 <= h and record.x2 <= w, f'the record button is off the screen: {record}'
+		wait_for(desc='Settings')
+		wait_for(desc='Recently Deleted')
+		shot('large-font-memos')
+		open_settings()
+		scroll_to('Recording Name')
+		shot('large-font-settings')
+		settings_back()
+	finally:
+		sh('settings put system font_scale 1.0')
+		time.sleep(3)
+	wait_for(rid='record_button', timeout=20)
+
+
 def step_killed_in_background():
 	home()
 	time.sleep(2)
@@ -1189,7 +1383,8 @@ STEPS = [
 	step_trim_delete_section_and_cancel,
 	step_delete_from_player,
 	step_delete_by_swipe,
-	step_change_one_left_behind,
+	step_rename_one_left_behind,
+	step_delete_one_left_behind,
 	step_recently_deleted,
 	step_settings_appearance,
 	step_settings_switches,
@@ -1198,6 +1393,11 @@ STEPS = [
 	step_rotation,
 	step_system_dark_mode,
 	step_light_appearance_under_force_dark,
+	step_shortcut_without_token_is_ignored,
+	step_shortcut_records_from_background,
+	step_pause_on_incoming_call,
+	step_chinese_interface,
+	step_large_font,
 	step_killed_in_background,
 	step_deep_links,
 	step_microphone_refused,
@@ -1234,16 +1434,37 @@ def describe(nodes):
 	return '\n'.join(lines[:80])
 
 
-def app_log(lines=30):
-	"""The app's latest warnings and errors, what it said while the step failed."""
+NOISY_TAGS = re.compile(r'\s(StrictMode|MessageQueue|Codec2Client|CCodec\w*|FMQ|ion|EGL_emulation|'
+                        r'ReflectedParamUpdater|chatty|OpenGLRenderer|System\.err)\s*:')
+APP_TAG = re.compile(r'\s[VDIWEF] ([A-Z][A-Z0-9_]+)\s*:')
+
+
+def app_log(lines=80):
+	"""What the app said while the step failed: its own log lines at every level, the
+	upper case tags it uses, and anyone's warnings and errors in its process."""
 	pid = sh(f'pidof {PKG}').strip().split()
 	if not pid:
 		return '  app log: the app is not running'
-	out = adb('logcat', '-d', '-t', '2000', f'--pid={pid[0]}', '*:W').splitlines()
+	out = []
+	for line in adb('logcat', '-d', '-t', '3000', f'--pid={pid[0]}').splitlines():
+		if NOISY_TAGS.search(line) or 'Accessing hidden' in line or '\tat ' in line:
+			continue
+		m = re.match(r'^\S+ \S+\s+\d+\s+\d+ ([VDIWEF]) ', line)
+		if APP_TAG.search(line) or (m and m.group(1) in 'WEF'):
+			out.append(line)
 	return '  app log:\n' + '\n'.join('    ' + l for l in out[-lines:])
 
 
+ANRS_SEEN = [0]
+
+
 def check_crash(where):
+	# the system shows no dialogs, a hang of the app is only in its log
+	anrs = [l for l in adb('logcat', '-d', '-b', 'system,main', '-s', 'ActivityManager:E').splitlines()
+	        if f'ANR in {PKG}' in l]
+	if len(anrs) > ANRS_SEEN[0]:
+		ANRS_SEEN[0] = len(anrs)
+		raise AssertionError(f'the app stopped responding after {where}: {anrs[-1].strip()}')
 	crash = adb('logcat', '-d', '-b', 'crash')
 	if f'Process: {PKG}' in crash:
 		with open(os.path.join(OUT, f'crash-{STATE["shots"]:03d}.txt'), 'w') as f:
@@ -1252,9 +1473,13 @@ def check_crash(where):
 		lines = crash.splitlines()
 		start = next((i for i, l in enumerate(lines) if f'Process: {PKG}' in l), 0)
 		raise AssertionError('crashed:\n' + '\n'.join(lines[max(0, start - 1):start + 12]))
-	if find(contains="isn't responding") is not None or find(contains='keeps stopping') is not None:
-		tap(contains='Close app', timeout=3) if find(contains='Close app') else back()
-		raise AssertionError('the system showed an app not responding or keeps stopping dialog')
+	nodes = dump()
+	name = foreign_dialog(nodes)
+	if name is not None and name.startswith(APP_LABEL[0]):
+		close = find(nodes, text='Close app') or find(nodes, text='OK')
+		tap_node(close) if close is not None else back()
+		raise AssertionError(f'the system said {name} is not responding or keeps stopping')
+	dismiss_foreign_dialogs(nodes)
 
 
 def seed_recording():
@@ -1266,6 +1491,11 @@ def seed_recording():
 	   f'--where {shlex.quote(where)}')
 	sh(f'rm -rf {FOLDER}')
 	sh(f'mkdir -p {FOLDER}')
+	push_recording(SEED_TITLE)
+
+
+def push_recording(title):
+	"""A second of tone named title in the app folder, made by the shell, so no install owns it."""
 	with tempfile.TemporaryDirectory() as tmp:
 		path = os.path.join(tmp, 'seed.wav')
 		with wave.open(path, 'wb') as w:
@@ -1274,23 +1504,24 @@ def seed_recording():
 			w.setframerate(16000)
 			w.writeframes(b''.join(struct.pack('<h', int(8000 * math.sin(2 * math.pi * 440 * i / 16000)))
 			                       for i in range(16000)))
-		adb('push', path, f'{FOLDER}/{SEED_TITLE}.wav', check=True)
+		adb('push', path, f'{FOLDER}/{title}.wav', check=True)
 	# android 10 still takes the scanner broadcast, later versions scan the volume on request
 	sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE '
-	   f'-d {shlex.quote("file://" + FOLDER + "/" + SEED_TITLE.replace(" ", "%20") + ".wav")}')
+	   f'-d {shlex.quote("file://" + FOLDER + "/" + title.replace(" ", "%20") + ".wav")}')
 	sh('content call --method scan_volume --uri content://media --arg external_primary')
 	deadline = time.time() + 20
 	while time.time() < deadline:
-		if any(title_of(n) == SEED_TITLE for n in recordings()):
+		if any(title_of(n) == title for n in recordings()):
 			return
 		time.sleep(1)
-	raise RuntimeError('media store never picked up the seeded recording')
+	raise RuntimeError(f'media store never picked up {title!r}')
 
 
 def run_apk(apk):
 	global PKG, OUT
 	label = os.path.splitext(os.path.basename(apk))[0]
 	PKG = package_of(apk)
+	APP_LABEL[0] = label_of(apk)
 	OUT = os.path.join(OUT_ROOT, label)
 	os.makedirs(OUT, exist_ok=True)
 	STATE.clear()
@@ -1301,6 +1532,7 @@ def run_apk(apk):
 	seed_recording()
 	adb('install', '-r', '-g', apk, check=True, timeout=300)
 	adb('logcat', '-b', 'all', '-c')
+	ANRS_SEEN[0] = 0
 
 	results = []
 	for step in STEPS:
@@ -1395,9 +1627,20 @@ if __name__ == '__main__':
 	# keep the screen on and unlocked for the whole run
 	sh('svc power stayon true')
 	sh('wm dismiss-keyguard')
+	# no not responding or keeps stopping dialogs at all. Without a GPU the emulator's System UI
+	# and launcher hang over and over, their dialogs popped up under the test's taps. The app's
+	# own crashes and hangs are read from the log, see check_crash
+	sh('settings put global hide_error_dialogs 1')
 	# with gesture navigation a drag that starts near the edge is taken as back
 	sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton')
-	time.sleep(2)
+	# that restarts System UI, which the emulator then often reports as not responding, let it
+	# settle and clear those dialogs before the first step
+	time.sleep(8)
+	APP_LABEL[0] = '\0'
+	deadline = time.time() + 20
+	while time.time() < deadline:
+		if not dismiss_foreign_dialogs(dump()):
+			break
 	all_results = [run_apk(apk) for apk in apks]
 	summarize(all_results)
 	failed = any(r[1] == 'failed' for _, results in all_results for r in results)
