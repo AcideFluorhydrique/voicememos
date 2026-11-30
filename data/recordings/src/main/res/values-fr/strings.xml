@@ -1,3 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="recording_trash_request_success">Enregistrements supprimés</string>
+    <string name="recording_trash_request_failed">Impossible de déplacer ces enregistrements dans la corbeille</string>
+    <string name="recording_delete_request_success">Enregistrements supprimés avec succès</string>
+    <string name="recording_delete_request_failed">Échec lors de la suppression</string>
+    <string name="recording_restore_request_failed">Échec lors de la restauration</string>
+    <string name="rename_recording_success">Enregistrements renommés avec succès</string>
+    <string name="restore_recordings_success">Enregistrements sélectionnés restaurés</string>
+    <string name="recordings_add_to_favourite_success">Favoris marqués</string>
+    <string name="recordings_remove_favourite_failed">Favoris retirés</string>
+    <string name="categories_create_success">Catégorie créée avec succès</string>
+    <string name="categories_deleted">Catégories supprimées</string>
 </resources>

@@ -1,3 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="recorder_state_recording">En cours d\'enregistrement</string>
+    <string name="recorder_state_paused">En pause</string>
+    <string name="widget_action_record">Enregistrer</string>
+    <string name="widget_action_pause">Pause</string>
+    <string name="widget_action_resume">Reprendre</string>
+    <string name="widget_action_stop">Arrêter et sauvegarder</string>
+    <string name="widget_action_cancel">Annuler l\'enregistrement</string>
+    <string name="shortcut_picker_label">Actions de l\'enregistreur</string>
+    <string name="shortcut_picker_title">Choisir une action</string>
+    <string name="shortcut_action_start">Commencer l\'enregistrement</string>
+    <string name="shortcut_action_start_description">Comence un nouvel enregistrement</string>
+    <string name="shortcut_action_pause">Pause</string>
+    <string name="shortcut_action_pause_description">Mets en pause l\'enregistrement en cours</string>
+    <string name="shortcut_action_resume">Reprendre</string>
+    <string name="shortcut_action_resume_description">Reprends la lecture d\'un enregistrement en pause</string>
+    <string name="shortcut_action_stop">Arrêter et sauvegarder</string>
+    <string name="shortcut_action_stop_description">Termine l\'enregistrement et le sauvegarde</string>
+    <string name="shortcut_action_toggle_record_pause">Bascule Enregistrer / Pause</string>
+    <string name="shortcut_action_toggle_record_pause_description">Démarre l\'enregistrement, le mets en pause quand ça enregistre, reprends lorsque c\'est en pause</string>
+    <string name="shortcut_action_toggle_record_stop">Bascule Enregistrer / Arrêter</string>
+    <string name="shortcut_action_toggle_record_stop_description">Démarre l\'enregistrement, l\'arrête et le sauvegarde s\'il est en cours</string>
 </resources>

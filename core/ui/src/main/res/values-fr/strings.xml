@@ -1,3 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Mémo Vocal</string>
+    <string name="recorder_action_pause">Pause</string>
+    <string name="recorder_action_resume">Reprendre</string>
+    <string name="recorder_action_stop">Stop</string>
+    <string name="recorder_action_cancel">Annuler</string>
+    <string name="recording_top_bar_title">Enregistrements</string>
+    <string name="recording_trash_request_success">Enregistrements supprimés</string>
+    <string name="recording_trash_request_failed">Impossible de déplacer ces enregistrements dans la corbeille</string>
+    <string name="recording_delete_request_success">Enregistrements supprimés avec succès</string>
+    <string name="recording_delete_request_failed">Échec lors de la suppression</string>
+    <string name="recording_restore_request_failed">Échec lors de la restauration</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_share">Partager</string>
+    <string name="share_intent_choose_title">Sélectionner vers quelle appli partager les fichiers</string>
+    <string name="app_shortcuts_open_last_played">Dernier morceau joué</string>
+    <string name="app_shortcuts_open_last_played_text">Ouvre le dernier fichier audio joué</string>
+    <string name="app_shortcuts_recordings">Enregistrements</string>
+    <string name="app_shortcuts_recordings_text">Montre tous les enregistrements de cette appli</string>
+    <string name="rename_recording_success">Enregistrements renommés avec succès</string>
+    <string name="restore_recordings_success">Enregistrements sélectionnés restaurés</string>
+    <string name="share_audio_extra_subject">Partage de fichiers des enregistrements audio</string>
+    <string name="recordings_add_to_favourite_success">Favoris marqués</string>
+    <string name="recordings_remove_favourite_failed">Favoris retirés</string>
+    <string name="categories_create_success">Catégorie créée avec succès</string>
+    <string name="categories_deleted">Catégories supprimées</string>
+    <string name="sharing_bookmarks">Partage de marque-pages</string>
+    <string name="action_save">Sauvegarder</string>
+    <string name="save_edit_item_work_title">Sauvegarde du média</string>
+    <string name="save_edit_item_work_text">Sauvegarde du média modifié dans le stockage</string>
 </resources>
