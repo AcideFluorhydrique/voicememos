@@ -20,4 +20,14 @@
   <string name="shortcut_action_toggle_record_pause_description">閒置時開始，錄音時暫停，暫停時繼續</string>
   <string name="shortcut_action_toggle_record_stop">切換 錄音 / 停止</string>
   <string name="shortcut_action_toggle_record_stop_description">閒置時開始，否則停止並儲存</string>
+  <string name="widget_refresh">重新整理</string>
+  <string name="widget_error_text">無法載入小工具</string>
+  <string name="widget_error_title">小工具載入失敗</string>
+  <string name="recordings_not_found">找不到可顯示的錄音</string>
+  <string name="widget_recordings_description">一眼看到最近的錄音</string>
+  <string name="widget_recordings_no_recordings">沒有錄音</string>
+  <string name="recordings_load_failed">無法載入錄音</string>
+  <string name="widget_recorder_description">點一下就開始錄音</string>
+  <string name="widget_recordings_title">錄音</string>
+  <string name="widget_no_recordings">沒有錄音</string>
 </resources>

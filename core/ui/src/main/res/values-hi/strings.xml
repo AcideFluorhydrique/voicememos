@@ -1,31 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <resources>
-  <string name="recorder_action_pause">रोकें</string>
-  <string name="recorder_action_resume">शुरू करें</string>
-  <string name="recorder_action_stop">बंद करें</string>
-  <string name="recorder_action_cancel">रद्द करें</string>
   <string name="recording_top_bar_title">रिकॉर्डिंग्स</string>
-  <string name="recording_trash_request_success">रिकॉर्डिंग ट्रांसहेड</string>
-  <string name="recording_trash_request_failed">रिकॉर्डिंग ट्रांस्ज़ नहीं कर सकते</string>
-  <string name="recording_delete_request_success">रिकॉर्डिंग्स सफलतापूर्वक हटाई गईं</string>
-  <string name="recording_delete_request_failed">हटाने का अनुरोध असफल रहा</string>
-  <string name="recording_restore_request_failed">पुनः स्थापना असफल रही</string>
-  <string name="action_cancel">रद्द करें</string>
-  <string name="action_share">साझा करें</string>
   <string name="share_intent_choose_title">फ़ाइलें साझा करने के लिए एप्लिकेशन चुनें</string>
   <string name="app_shortcuts_open_last_played">अंतिम चलाया गया</string>
   <string name="app_shortcuts_open_last_played_text">अंतिम चलाया गया ऑडियो फ़ाइल खोलता है</string>
   <string name="app_shortcuts_recordings">रिकॉर्डिंग्स</string>
   <string name="app_shortcuts_recordings_text">ऐप की सभी रिकॉर्डिंग्स दिखाता है</string>
-  <string name="rename_recording_success">रिकॉर्डिंग का नाम सफलतापूर्वक बदला गया</string>
-  <string name="restore_recordings_success">चयनित रिकॉर्डिंग्स पुनः स्थापित की गईं</string>
   <string name="share_audio_extra_subject">रिकॉर्ड की गई ऑडियो फ़ाइलें साझा करना</string>
-  <string name="recordings_add_to_favourite_success">पसंदीदा में जोड़ा गया</string>
-  <string name="recordings_remove_favourite_failed">पसंदीदा से हटाया गया</string>
   <string name="categories_create_success">श्रेणी सफलतापूर्वक बनाई गई</string>
   <string name="categories_deleted">हटाई गई श्रेणियाँ</string>
   <string name="sharing_bookmarks">बुकमार्क साझा करना</string>
-  <string name="action_save">सहेजें</string>
   <string name="save_edit_item_work_title">मीडिया सहेजा जा रहा है</string>
   <string name="save_edit_item_work_text">संपादित मीडिया को स्टोरेज में सहेजा जा रहा है</string>
 </resources>

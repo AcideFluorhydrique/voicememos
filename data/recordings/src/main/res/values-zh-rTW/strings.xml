@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="categories_updated">錄音已移到「%s」類別。</string>
+  <string name="recordings_add_to_favourite_success">已加入喜好</string>
+  <string name="recordings_remove_favourite_failed">已移出喜好</string>
+  <string name="recording_delete_request_success">已刪除錄音</string>
+  <string name="recording_delete_request_failed">無法刪除錄音</string>
+  <string name="rename_recording_success">已重新命名</string>
+  <string name="restore_recordings_success">已回復所選的錄音</string>
+  <string name="recording_restore_request_failed">無法回復</string>
+  <string name="recording_trash_request_success">已移到最近刪除</string>
+  <string name="recording_trash_request_failed">無法移到最近刪除</string>
+</resources>

@@ -5,7 +5,6 @@
   <string name="memos_empty_subtitle">點一下錄音按鈕開始第一段錄音。</string>
   <string name="memos_loading">載入中…</string>
 
-  <string name="action_edit">編輯</string>
   <string name="action_done">完成</string>
   <string name="action_cancel">取消</string>
   <string name="action_delete">刪除</string>
@@ -50,10 +49,8 @@
   <string name="editor_title">編輯錄音</string>
   <string name="editor_trim">修剪</string>
   <string name="editor_delete_section">刪除</string>
-  <string name="editor_save">儲存錄音</string>
   <string name="editor_saving">儲存中…</string>
   <string name="editor_hint">拖曳黃色控點選取範圍，「修剪」保留選取段落，「刪除」移除選取段落。</string>
-  <string name="editor_saved">已另存為新錄音</string>
 
   <string name="deleted_title">最近刪除</string>
   <string name="deleted_empty_title">沒有已刪除的錄音</string>
@@ -70,7 +67,6 @@
   <string name="settings_theme_dark">深色</string>
   <string name="settings_title">設定</string>
   <string name="settings_section_audio">錄音品質</string>
-  <string name="settings_quality">品質</string>
   <string name="settings_quality_low">壓縮</string>
   <string name="settings_quality_normal">標準</string>
   <string name="settings_quality_high">無損</string>
@@ -86,8 +82,6 @@
   <string name="settings_version">版本</string>
   <string name="settings_audio_footer">壓縮較節省空間，無損則保留錄音的所有細節。</string>
 
-  <string name="permission_mic_title">麥克風取用權</string>
-  <string name="permission_mic_message">語音備忘錄需要麥克風才能錄音。</string>
   <string name="permission_media_title">音訊取用權</string>
   <string name="permission_media_message">語音備忘錄需要取用音訊檔案才能顯示你的錄音。</string>
 </resources>

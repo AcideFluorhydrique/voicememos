@@ -1,3 +1,16 @@
 <resources>
   <string name="app_name">语音备忘录</string>
+  <string name="recording_top_bar_title">录音</string>
+  <string name="share_intent_choose_title">选择要分享的应用</string>
+  <string name="app_shortcuts_open_last_played">上次播放</string>
+  <string name="app_shortcuts_open_last_played_text">打开上次播放的录音</string>
+  <string name="app_shortcuts_recordings">所有录音</string>
+  <string name="app_shortcuts_recordings_text">显示所有录音</string>
+  <string name="share_audio_extra_subject">分享录音</string>
+  <string name="categories_updated">录音已移到「%s」类别。</string>
+  <string name="categories_create_success">已创建类别</string>
+  <string name="categories_deleted">已删除类别</string>
+  <string name="sharing_bookmarks">分享书签</string>
+  <string name="save_edit_item_work_title">正在保存录音</string>
+  <string name="save_edit_item_work_text">正在把剪辑过的录音存到设备上</string>
 </resources>

@@ -1,47 +1,17 @@
 <resources>
   <string name="app_name">Voice Memos</string>
-  <string name="recorder_action_pause">Pause</string>
-  <string name="recorder_action_resume">Resume</string>
-  <string name="recorder_action_stop">Stop</string>
-  <string name="recorder_action_cancel">Cancel</string>
   <string name="recording_top_bar_title">Recordings</string>
-  <string name="recording_trash_request_success">Recordings Trashed</string>
-  <string name="recording_trash_request_failed">Cannot move recordings to trash</string>
-  <string name="recording_delete_request_success">Recordings Deleted Successfully</string>
-  <string name="recording_delete_request_failed">Delete request failed</string>
-  <string name="recording_restore_request_failed">Restore failed</string>
-  <string name="action_cancel">Cancel</string>
-  <string name="action_share">Share</string>
   <string name="share_intent_choose_title">Select an application to share files</string>
-  <string name="player_channel_resource_id">player_channel</string>
   <string name="app_shortcuts_open_last_played">Last Played Item</string>
   <string name="app_shortcuts_open_last_played_text">Opens the last played audio file</string>
   <string name="app_shortcuts_recordings">Recordings</string>
   <string name="app_shortcuts_recordings_text">Shows all the recordings of the app</string>
-  <string name="rename_recording_success">Renamed Recording Successfully</string>
-  <string name="restore_recordings_success">Selected Recordings Restored</string>
   <string name="share_audio_extra_subject">Sharing recorded audio files</string>
-  <string name="categories_updated" translatable="false">Recordings moved to %s category.</string>
-  <string name="recordings_add_to_favourite_success">Favourites marked</string>
-  <string name="recordings_remove_favourite_failed">Favourites removed</string>
+  <string name="categories_updated">Recordings moved to %s category.</string>
   <string name="categories_create_success">Category Created Successfully</string>
   <string name="categories_deleted">Deleted Categories</string>
   <string name="sharing_bookmarks">Sharing bookmarks</string>
-  <string name="widget_refresh" translatable="false">Refresh</string>
-  <string name="widget_error_text" translatable="false">Cannot load the widget due to something</string>
-  <string name="widget_error_title" translatable="false">Failed to load widget</string>
-  <string name="recordings_not_found" translatable="false">Cannot find any recordings to show</string>
-  <string name="widget_recordings_description" translatable="false">Sneak peek at your recording at a glance</string>
-  <string name="widget_recordings_no_recordings" translatable="false">No recordings</string>
-  <string name="widget_recordings_preview_name" translatable="false">Recording_001</string>
-  <string name="widget_recordings_preview_duration" translatable="false">00:00</string>
-  <string name="recordings_load_failed" translatable="false">Cannot load recordings</string>
-  <string name="widget_recorder_description" translatable="false">Start recording with a button click</string>
-  <string name="recorder_state_recording" translatable="false">Recording</string>
-  <string name="recorder_state_paused" translatable="false">Paused</string>
-  <string name="widget_recorder_widget" translatable="false">Recorder Widget</string>
 
-  <string name="action_save">Save</string>
   <string name="save_edit_item_work_title">Saving Media</string>
   <string name="save_edit_item_work_text">Saving edited media to storage</string>
 </resources>

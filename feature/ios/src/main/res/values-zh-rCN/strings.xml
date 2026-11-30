@@ -5,7 +5,6 @@
   <string name="memos_empty_subtitle">轻点录音按钮开始第一段录音。</string>
   <string name="memos_loading">载入中…</string>
 
-  <string name="action_edit">编辑</string>
   <string name="action_done">完成</string>
   <string name="action_cancel">取消</string>
   <string name="action_delete">删除</string>
@@ -50,10 +49,8 @@
   <string name="editor_title">编辑录音</string>
   <string name="editor_trim">修剪</string>
   <string name="editor_delete_section">删除</string>
-  <string name="editor_save">保存录音</string>
   <string name="editor_saving">保存中…</string>
   <string name="editor_hint">拖动黄色控点选取范围，「修剪」保留选取片段，「删除」移除选取片段。</string>
-  <string name="editor_saved">已另存为新录音</string>
 
   <string name="deleted_title">最近删除</string>
   <string name="deleted_empty_title">没有已删除的录音</string>
@@ -70,7 +67,6 @@
   <string name="settings_theme_dark">深色</string>
   <string name="settings_title">设置</string>
   <string name="settings_section_audio">录音品质</string>
-  <string name="settings_quality">品质</string>
   <string name="settings_quality_low">压缩</string>
   <string name="settings_quality_normal">标准</string>
   <string name="settings_quality_high">无损</string>
@@ -86,8 +82,6 @@
   <string name="settings_version">版本</string>
   <string name="settings_audio_footer">压缩较节省空间，无损则保留录音的所有细节。</string>
 
-  <string name="permission_mic_title">麦克风访问权限</string>
-  <string name="permission_mic_message">语音备忘录需要麦克风才能录音。</string>
   <string name="permission_media_title">音频访问权限</string>
   <string name="permission_media_message">语音备忘录需要访问音频文件才能显示你的录音。</string>
 </resources>
