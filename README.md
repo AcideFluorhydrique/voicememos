@@ -140,7 +140,15 @@ Requirements: JDK 17, Android SDK 36, minimum device API 29 (Android 10).
 | Phone state *(optional)* | pause recording during a call |
 | Location *(optional)* | tag recordings with a location, AAC and 3GP only |
 
-## 🙏 Credits
+## Contributors
+
+Code contributors are tracked automatically. [View the contributors graph](https://github.com/AcideFluorhydrique/voicememos/graphs/contributors).
+
+[![Contributors](https://contrib.rocks/image?repo=AcideFluorhydrique/voicememos)](https://github.com/AcideFluorhydrique/voicememos/graphs/contributors)
+
+Avatar wall by [contrib.rocks](https://contrib.rocks).
+
+##  Credits
 
 Built on [RecorderApp](https://github.com/tuuhin/RecorderApp) by
 [tuuhin](https://github.com/tuuhin), MIT licensed. This fork keeps the same licence. Voice
