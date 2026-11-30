@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="action_cancel">বাতিল করুন</string>
+  <string name="action_save">সংরক্ষণ</string>
+  <string name="action_share">শেয়ার করুন</string>
+</resources>

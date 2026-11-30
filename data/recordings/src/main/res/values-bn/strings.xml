@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="categories_create_success">বিভাগ সফলভাবে তৈরি করা হয়েছে</string>
-  <string name="categories_deleted">মুছে ফেলা বিভাগ</string>
   <string name="recordings_add_to_favourite_success">পছন্দসই চিহ্নিত</string>
   <string name="recordings_remove_favourite_failed">প্রিয় রেকর্ডিং সরানো হয়েছে</string>
   <string name="recording_delete_request_success">রেকর্ডিংগুলি সফলভাবে মুছে ফেলা হয়েছে</string>

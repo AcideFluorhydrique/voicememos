@@ -1,31 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <resources>
-  <string name="recorder_action_pause">বিরতি</string>
-  <string name="recorder_action_resume">পুনরায় শুরু করুন</string>
-  <string name="recorder_action_stop">বন্ধ করুন</string>
-  <string name="recorder_action_cancel">বাতিল করুন</string>
   <string name="recording_top_bar_title">রেকর্ডিং</string>
-  <string name="recording_trash_request_success">রেকর্ডিং ট্র্যাশে</string>
-  <string name="recording_trash_request_failed">রেকর্ডিংগুলিকে ট্র্যাশে সরানো যাবে না৷</string>
-  <string name="recording_delete_request_success">রেকর্ডিং সফলভাবে মুছে ফেলা হয়েছে</string>
-  <string name="recording_delete_request_failed">অনুরোধ মুছে ফেলতে ব্যর্থ হয়েছে</string>
-  <string name="recording_restore_request_failed">পুনরুদ্ধার ব্যর্থ হয়েছে</string>
-  <string name="action_cancel">বাতিল করুন</string>
-  <string name="action_share">শেয়ার করুন</string>
   <string name="share_intent_choose_title">ফাইল শেয়ার করতে একটি অ্যাপ্লিকেশন নির্বাচন করুন</string>
   <string name="app_shortcuts_open_last_played">শেষ খেলা আইটেম</string>
   <string name="app_shortcuts_open_last_played_text">শেষ প্লে করা অডিও ফাইল খোলে</string>
   <string name="app_shortcuts_recordings">রেকর্ডিং</string>
   <string name="app_shortcuts_recordings_text">অ্যাপের সমস্ত রেকর্ডিং দেখায়</string>
-  <string name="rename_recording_success">রেকর্ডিং সফলভাবে নামকরণ করা হয়েছে৷</string>
-  <string name="restore_recordings_success">নির্বাচিত রেকর্ডিং পুনরুদ্ধার করা হয়েছে</string>
   <string name="share_audio_extra_subject">রেকর্ড করা অডিও ফাইল শেয়ার করা</string>
-  <string name="recordings_add_to_favourite_success">পছন্দসই চিহ্নিত</string>
-  <string name="recordings_remove_favourite_failed">প্রিয় সরানো হয়েছে</string>
   <string name="categories_create_success">বিভাগ সফলভাবে তৈরি করা হয়েছে</string>
   <string name="categories_deleted">মুছে ফেলা বিভাগগুলি</string>
   <string name="sharing_bookmarks">বুকমার্ক শেয়ার করুনা</string>
-  <string name="action_save">সংরক্ষণ</string>
   <string name="save_edit_item_work_title">মিডিয়া সংরক্ষণ</string>
   <string name="save_edit_item_work_text">সম্পাদিত মিডিয়া স্টোরেজে সংরক্ষণ করা হচ্ছে</string>
 </resources>

@@ -2,4 +2,16 @@
 <resources>
   <string name="recorder_start_failed">無法開始錄音，此裝置不支援這個格式。</string>
   <string name="recorder_failed_while_recording">錄音已停止，裝置無法繼續錄音。</string>
+  <string name="recorder_action_pause">暫停</string>
+  <string name="recorder_action_resume">繼續</string>
+  <string name="recorder_action_stop">停止</string>
+  <string name="recorder_action_cancel">取消</string>
+  <string name="recorder_notification_text_running">正在錄音</string>
+  <string name="recorder_notification_text_paused">錄音已暫停</string>
+  <string name="recorder_recording_completed">錄音完成</string>
+  <string name="recorder_recording_completed_text">已儲存到裝置</string>
+  <string name="recorder_recording_completed_text_2">點一下即可播放</string>
+  <string name="toast_recording_bluetooth">使用藍牙麥克風</string>
+  <string name="toast_incoming_call">來電</string>
+  <string name="bookmarks_saved">已加入書籤</string>
 </resources>

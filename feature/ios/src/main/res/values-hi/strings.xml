@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="action_cancel">रद्द करें</string>
+  <string name="action_save">सहेजें</string>
+  <string name="action_share">साझा करें</string>
+</resources>

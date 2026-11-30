@@ -2,4 +2,16 @@
 <resources>
   <string name="recorder_start_failed">无法开始录音，此设备不支持这个格式。</string>
   <string name="recorder_failed_while_recording">录音已停止，设备无法继续录音。</string>
+  <string name="recorder_action_pause">暂停</string>
+  <string name="recorder_action_resume">继续</string>
+  <string name="recorder_action_stop">停止</string>
+  <string name="recorder_action_cancel">取消</string>
+  <string name="recorder_notification_text_running">正在录音</string>
+  <string name="recorder_notification_text_paused">录音已暂停</string>
+  <string name="recorder_recording_completed">录音完成</string>
+  <string name="recorder_recording_completed_text">已保存到设备</string>
+  <string name="recorder_recording_completed_text_2">点一下即可播放</string>
+  <string name="toast_recording_bluetooth">使用蓝牙麦克风</string>
+  <string name="toast_incoming_call">来电</string>
+  <string name="bookmarks_saved">已添加书签</string>
 </resources>

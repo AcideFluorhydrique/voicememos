@@ -20,4 +20,14 @@
   <string name="shortcut_action_toggle_record_pause_description">空闲时开始，录音时暂停，暂停时继续</string>
   <string name="shortcut_action_toggle_record_stop">切换 录音 / 停止</string>
   <string name="shortcut_action_toggle_record_stop_description">空闲时开始，否则停止并保存</string>
+  <string name="widget_refresh">刷新</string>
+  <string name="widget_error_text">无法加载小组件</string>
+  <string name="widget_error_title">小组件加载失败</string>
+  <string name="recordings_not_found">找不到可显示的录音</string>
+  <string name="widget_recordings_description">一眼看到最近的录音</string>
+  <string name="widget_recordings_no_recordings">没有录音</string>
+  <string name="recordings_load_failed">无法加载录音</string>
+  <string name="widget_recorder_description">点一下就开始录音</string>
+  <string name="widget_recordings_title">录音</string>
+  <string name="widget_no_recordings">没有录音</string>
 </resources>
