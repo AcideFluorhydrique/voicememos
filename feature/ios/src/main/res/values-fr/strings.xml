@@ -39,8 +39,8 @@
     <string name="recorder_stop">Arrêter</string>
     <string name="recorder_pause">Pause</string>
     <string name="recorder_resume">Reprendre</string>
-    <string name="recorder_discard_title">Annuler l\'enregistrement ?</string>
-    <string name="recorder_discard_confirm">Annuler</string>
+    <string name="recorder_discard_title">Abandonner l\'enregistrement ?</string>
+    <string name="recorder_discard_confirm">Abandonner</string>
     <string name="delete_memo_title">Supprimer l\'enregistrement ?</string>
     <string name="delete_memo_message">L\'enregistrement sera déplacé vers Supprimé Récemment.</string>
     <string name="rename_title">Nom</string>
