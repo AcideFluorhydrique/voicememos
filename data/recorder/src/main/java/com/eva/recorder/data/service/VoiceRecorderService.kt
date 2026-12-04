@@ -23,6 +23,7 @@ import com.eva.utils.toDuration
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -186,11 +187,24 @@ internal class VoiceRecorderService : LifecycleService() {
 		}.launchIn(lifecycleScope)
 	}
 
+	private var widgetUpdates: Job? = null
+
 	private fun updateRecorderWidgetState() {
-		combine(widgetTimer, recorderState) { time, state ->
+		widgetUpdates = combine(widgetTimer, recorderState) { time, state ->
 			// update the widget
 			widgetFacade.updateWidget(state, time)
 		}.launchIn(lifecycleScope)
+	}
+
+	/**
+	 * Puts the widget back to zero once a recording is over. The time and state updates stop
+	 * first, one still on its way, a pause with the last time, would otherwise land after
+	 * the reset and leave the widget on a recording that is gone.
+	 */
+	private suspend fun resetWidget() {
+		widgetUpdates?.cancel()
+		widgetUpdates = null
+		widgetFacade.resetWidget()
 	}
 
 	private fun onStartRecording() {
@@ -202,6 +216,9 @@ internal class VoiceRecorderService : LifecycleService() {
 			NotificationConstants.RECORDER_NOTIFICATION_ID,
 			notificationHelper.timerNotification
 		)
+		// a service the app's screen kept bound outlives the recording before, whose end
+		// stopped the widget updates
+		if (widgetUpdates == null) updateRecorderWidgetState()
 		//start the recorder
 		lifecycleScope.launch {
 			voiceRecorder.startRecording().onFailure { error ->
@@ -209,7 +226,7 @@ internal class VoiceRecorderService : LifecycleService() {
 				if (error is OwnersHoldLockException) return@onFailure
 				Log.e(LOGGER_TAG, "RECORDING DID NOT START", error)
 				showSaveRecordingErrorMessage(getString(R.string.recorder_start_failed))
-				widgetFacade.resetWidget()
+				resetWidget()
 				stopForeground(STOP_FOREGROUND_REMOVE)
 				stopSelf()
 			}
@@ -247,7 +264,7 @@ internal class VoiceRecorderService : LifecycleService() {
 			//clear bookmarks
 			clearBookMarks()
 			//update widget
-			widgetFacade.resetWidget()
+			resetWidget()
 		}.invokeOnCompletion {
 			// stop the foreground
 			stopForeground(STOP_FOREGROUND_REMOVE)
@@ -272,7 +289,7 @@ internal class VoiceRecorderService : LifecycleService() {
 				},
 			)
 			//update widget
-			widgetFacade.resetWidget()
+			resetWidget()
 		}.invokeOnCompletion {
 			//clear and save bookmarks
 			// stop the foreground

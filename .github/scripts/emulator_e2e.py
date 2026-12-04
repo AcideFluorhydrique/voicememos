@@ -626,15 +626,75 @@ def step_record_pause_resume_save():
 	wait_memo(STATE['recorded'])
 
 
+def varints(data, at):
+	value, shift = 0, 0
+	while True:
+		byte = data[at]
+		value |= (byte & 0x7f) << shift
+		at += 1
+		shift += 7
+		if not byte & 0x80:
+			return value, at
+
+
+def widget_data():
+	"""The recorder widget's mode and seconds as the app stored them, None on a release build"""
+	out = sh(f'run-as {PKG} od -An -tx1 -v files/datastore/recorder_data.proto')
+	if 'not debuggable' in out or 'unknown package' in out:
+		return None
+	if 'No such file' in out:
+		return 0, 0
+	data = bytes(int(h, 16) for h in out.split())
+	mode, seconds, at = 0, 0, 0
+	# proto3 leaves out what is zero, field 1 the mode, field 2 a duration holding the seconds
+	while at < len(data):
+		key, at = varints(data, at)
+		field, kind = key >> 3, key & 7
+		if kind == 0:
+			value, at = varints(data, at)
+			if field == 1:
+				mode = value
+		elif kind == 2:
+			length, at = varints(data, at)
+			inner = data[at:at + length]
+			at += length
+			if field == 2 and inner[:1] == b'\x08':
+				seconds = varints(inner, 1)[0]
+		else:
+			break
+	return mode, seconds
+
+
+def wait_widget_data(expected, timeout=10):
+	"""Waits for the stored widget data to match, a mode and a test on the seconds"""
+	mode, check = expected
+	deadline = time.time() + timeout
+	while True:
+		data = widget_data()
+		if data is None:
+			print('  release build, the widget data cannot be read', flush=True)
+			return
+		if data[0] == mode and check(data[1]):
+			return
+		if time.time() > deadline:
+			raise AssertionError(f'the widget holds mode {data[0]} at {data[1]}s')
+		time.sleep(1)
+
+
 def step_record_discard():
 	before = recordings()
 	start_recording()
 	time.sleep(2)
+	# discarded while paused the widget kept the paused time, it has to go back to zero
+	tap(desc='Pause')
+	wait_for(text='Paused')
+	wait_widget_data((2, lambda seconds: seconds >= 1))
 	tap(text='Cancel')
 	wait_for(text='Discard Recording?')
 	shot('discard-alert')
 	tap_in_dialog('Discard Recording?', 'Discard')
 	wait_for(text='New Recording', gone=True)
+	wait_widget_data((0, lambda seconds: seconds == 0))
 	time.sleep(3)
 	after = recordings()
 	extra = set(after) - set(before)
