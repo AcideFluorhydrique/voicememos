@@ -49,7 +49,6 @@ internal data class RecorderWidgetActions(
 	val pause: Action,
 	val resume: Action,
 	val stop: Action,
-	val cancel: Action,
 )
 
 // the record red of the app, widgets do not go through the app theme
@@ -57,8 +56,8 @@ private val RecordRed = ColorProvider(Color(0xFFFF3B30))
 private val OnRecordRed = ColorProvider(Color.White)
 
 // a two cell wide widget is around 150dp, room for the timer and two buttons. Narrower
-// than that only the stop button stays, and the discard button with the state label
-// need a widget stretched to about three cells
+// than that only the stop button stays, larger buttons with the state label need a widget
+// stretched to about three cells
 private val SingleButtonWidth = 136.dp
 private val AllButtonsWidth = 220.dp
 
@@ -173,16 +172,9 @@ internal fun RecorderWidgetContent(
 					)
 				}
 
+				// no discard button, next to stop on a home screen it was too easy to hit and
+				// throw a long recording away, the notification and the app still discard one
 				else -> {
-					WidgetButton(
-						icon = com.eva.ui.R.drawable.ic_close,
-						description = context.getString(R.string.widget_action_cancel),
-						onClick = actions?.cancel,
-						background = GlanceTheme.colors.secondaryContainer,
-						tint = GlanceTheme.colors.onSecondaryContainer,
-						size = 36.dp,
-					)
-					Spacer(modifier = GlanceModifier.width(8.dp))
 					if (isPaused) {
 						WidgetButton(
 							icon = R.drawable.ic_widget_mic,

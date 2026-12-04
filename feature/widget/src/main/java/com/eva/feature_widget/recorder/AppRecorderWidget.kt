@@ -84,7 +84,6 @@ class AppRecorderWidget : GlanceAppWidget() {
 				pause = context.recorderAction(RecorderAction.PauseRecorderAction),
 				resume = context.recorderAction(RecorderAction.ResumeRecorderAction),
 				stop = context.recorderAction(RecorderAction.StopRecorderAction),
-				cancel = context.recorderAction(RecorderAction.CancelRecorderAction),
 			)
 
 			RecorderAppWidgetTheme {
