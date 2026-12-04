@@ -16,7 +16,6 @@
   <string name="widget_action_pause">Pause</string>
   <string name="widget_action_resume">Resume</string>
   <string name="widget_action_stop">Stop and save</string>
-  <string name="widget_action_cancel">Discard recording</string>
   <string name="widget_recordings_title">Recordings</string>
   <string name="widget_no_recordings">No Recordings</string>
   <string name="shortcut_picker_label">Recorder actions</string>

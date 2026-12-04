@@ -6,7 +6,6 @@
     <string name="widget_action_pause">Pause</string>
     <string name="widget_action_resume">Reprendre</string>
     <string name="widget_action_stop">Arrêter et sauvegarder</string>
-    <string name="widget_action_cancel">Annuler l\'enregistrement</string>
     <string name="shortcut_picker_label">Actions de l\'enregistreur</string>
     <string name="shortcut_picker_title">Choisir une action</string>
     <string name="shortcut_action_start">Commencer l\'enregistrement</string>
