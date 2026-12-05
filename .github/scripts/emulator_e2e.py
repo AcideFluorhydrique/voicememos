@@ -639,7 +639,8 @@ def varints(data, at):
 
 def widget_data():
 	"""The recorder widget's mode and seconds as the app stored them, None on a release build"""
-	out = sh(f'run-as {PKG} od -An -tx1 -v files/datastore/recorder_data.proto')
+	# run-as tells a release build apart on stderr only, adb shell keeps that apart
+	out = sh(f'run-as {PKG} od -An -tx1 -v files/datastore/recorder_data.proto 2>&1')
 	if 'not debuggable' in out or 'unknown package' in out:
 		return None
 	if 'No such file' in out:
