@@ -1,0 +1,5 @@
+On Android 10 and 11, Settings can save to Podcasts instead of Music, so players skip those files. This applies from now on. Android 12 and later still use Recordings.
+
+The recorder widget no longer has a discard button. Discard stays in the notification and in the app, which asks first. Discarding resets the widget to zero, and the timer no longer restarts every minute.
+
+Light appearance stays readable on MIUI. Automation apps can start, pause, resume and stop a recording. French is available.
