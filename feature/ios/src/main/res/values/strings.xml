@@ -78,6 +78,8 @@
   <string name="settings_add_location">Add Location Name</string>
   <string name="settings_section_recordings">Recordings</string>
   <string name="settings_file_prefix">Recording Name</string>
+  <string name="settings_folder">Save In</string>
+  <string name="settings_folder_footer">Music players list what is in Music, recordings saved in Podcasts stay out of them. Applies to new recordings.</string>
   <string name="settings_section_about">About</string>
   <string name="settings_version">Version</string>
   <string name="settings_audio_footer">Compressed saves space, lossless keeps every detail of the recording.</string>

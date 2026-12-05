@@ -3,9 +3,11 @@ package com.eva.datastore.data.mappers
 import com.eva.datastore.domain.enums.AudioFileNamingFormat
 import com.eva.datastore.domain.enums.RecordQuality
 import com.eva.datastore.domain.enums.RecordingEncoders
+import com.eva.datastore.domain.enums.RecordingsFolder
 import com.eva.datastore.proto.NamingFormatProto
 import com.eva.datastore.proto.RecorderEncodingFormatsProto
 import com.eva.datastore.proto.RecorderQualityProto
+import com.eva.datastore.proto.RecordingsFolderProto
 
 internal val RecordQuality.toProto: RecorderQualityProto
 	get() = when (this) {
@@ -26,4 +28,10 @@ internal val RecordingEncoders.toProto: RecorderEncodingFormatsProto
 		RecordingEncoders.AMR_WB -> RecorderEncodingFormatsProto.ENCODER_AMR_WB
 		RecordingEncoders.ACC -> RecorderEncodingFormatsProto.ENCODER_ACC
 		RecordingEncoders.OPTUS -> RecorderEncodingFormatsProto.ENCODER_OPTUS
+	}
+
+internal val RecordingsFolder.toProto: RecordingsFolderProto
+	get() = when (this) {
+		RecordingsFolder.MUSIC -> RecordingsFolderProto.FOLDER_MUSIC
+		RecordingsFolder.PODCASTS -> RecordingsFolderProto.FOLDER_PODCASTS
 	}

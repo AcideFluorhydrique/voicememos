@@ -9,6 +9,12 @@ message  FileSettingsProto{
   NamingFormatProto format = 2;
   bool allowExternalRead = 3;
   string exportedItemPrefix = 4;
+  RecordingsFolderProto folder = 5;
+}
+
+enum RecordingsFolderProto{
+  FOLDER_MUSIC = 0;
+  FOLDER_PODCASTS = 1;
 }
 
 enum NamingFormatProto{

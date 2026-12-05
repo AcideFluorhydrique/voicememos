@@ -1074,6 +1074,67 @@ def step_settings_file_name():
 	assert name.startswith('E2E'), f'the recording is called {name}'
 
 
+def audio_in(relative):
+	"""What media store holds under relative, as {display name: (is music, duration in ms)}"""
+	where = f"relative_path LIKE '{relative}%'"
+	out = sh('content query --uri content://media/external/audio/media '
+	         f'--projection _display_name:is_music:duration --where {shlex.quote(where)}')
+	found = {}
+	for line in out.splitlines():
+		m = re.search(r'_display_name=(.*), is_music=(\S*), duration=(\S*)$', line.strip())
+		if m:
+			found[m.group(1)] = (m.group(2) == '1', int(m.group(3)) if m.group(3).isdigit() else 0)
+	return found
+
+
+def step_settings_folder():
+	open_settings()
+	scroll_to('Recording Name')
+	if API >= 31:
+		# from android 12 every recording goes to the recordings folder, there is no choice
+		assert find(text='Save In') is None, 'the folder can be chosen on android 12 and up'
+		settings_back()
+		return
+	tap(text=scroll_to('Save In').text)
+	# the sheet lists both folders, the row behind it shows the current one too
+	tap_lowest('Podcasts')
+	time.sleep(1)
+	wait_for(text='Podcasts')
+	shot('settings-folder')
+	settings_back()
+	podcasts = 'Podcasts/RecorderApp/'
+	before = audio_in(podcasts)
+	music_before = recordings()
+	try:
+		start_recording()
+		time.sleep(3)
+		tap(text='Done')
+		wait_for(text='New Recording', gone=True)
+		deadline = time.time() + 20
+		new = {}
+		while time.time() < deadline and not new:
+			new = {k: v for k, v in audio_in(podcasts).items() if k not in before and v[1] > 0}
+			time.sleep(1)
+		assert new, f'no recording showed up in {podcasts}, music has {sorted(recordings())}'
+		name, (is_music, _) = next(iter(new.items()))
+		assert not is_music, f'{name} in podcasts still counts as music'
+		extra = set(recordings()) - set(music_before)
+		assert not extra, f'the recording went to music as well: {extra}'
+		# the app still lists it
+		wait_memo(title_of(name))
+	finally:
+		# back to music, the steps after this one count what is there
+		go_home()
+		open_settings()
+		tap(text=scroll_to('Save In').text)
+		tap_lowest('Music')
+		time.sleep(1)
+		settings_back()
+		where = f"relative_path LIKE '{podcasts}%'"
+		sh('content delete --uri content://media/external/audio/media '
+		   f'--where {shlex.quote(where)}')
+
+
 def set_format(label, quality=None, stereo=None):
 	open_settings()
 	if quality is not None:
@@ -1450,6 +1511,7 @@ STEPS = [
 	step_settings_appearance,
 	step_settings_switches,
 	step_settings_file_name,
+	step_settings_folder,
 	step_every_format,
 	step_rotation,
 	step_system_dark_mode,

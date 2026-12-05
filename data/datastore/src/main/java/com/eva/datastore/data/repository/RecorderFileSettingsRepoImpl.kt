@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import com.eva.datastore.data.mappers.toDomain
 import com.eva.datastore.data.mappers.toProto
 import com.eva.datastore.domain.enums.AudioFileNamingFormat
+import com.eva.datastore.domain.enums.RecordingsFolder
 import com.eva.datastore.domain.models.RecorderFileSettings
 import com.eva.datastore.domain.repository.RecorderFileSettingsRepo
 import com.eva.datastore.proto.FileSettingsProto
@@ -53,6 +54,14 @@ internal class RecorderFileSettingsRepoImpl(
 		dataStore.updateData { settings ->
 			settings.toBuilder()
 				.setExportedItemPrefix(prefix)
+				.build()
+		}
+	}
+
+	override suspend fun onRecordingsFolderChange(folder: RecordingsFolder) {
+		dataStore.updateData { settings ->
+			settings.toBuilder()
+				.setFolder(folder.toProto)
 				.build()
 		}
 	}

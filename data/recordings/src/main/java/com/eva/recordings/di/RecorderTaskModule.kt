@@ -2,6 +2,7 @@ package com.eva.recordings.di
 
 import android.content.Context
 import com.eva.database.dao.RecordingsMetadataDao
+import com.eva.datastore.domain.repository.RecorderFileSettingsRepo
 import com.eva.recordings.data.task.RecordingsPathCorrectionTaskImpl
 import com.eva.recordings.data.task.RemoveTrashRecordingTaskImpl
 import com.eva.recordings.data.task.SaveEditMediaItemTaskImpl
@@ -38,6 +39,7 @@ object RecorderTaskModule {
 	@Singleton
 	fun providesSaveEditItem(
 		@ApplicationContext context: Context,
-		recordingDao: RecordingsMetadataDao
-	): SaveEditMediaItemTask = SaveEditMediaItemTaskImpl(context, recordingDao)
+		recordingDao: RecordingsMetadataDao,
+		settings: RecorderFileSettingsRepo,
+	): SaveEditMediaItemTask = SaveEditMediaItemTaskImpl(context, recordingDao, settings)
 }

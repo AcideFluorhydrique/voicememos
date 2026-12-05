@@ -78,6 +78,8 @@
   <string name="settings_add_location">加入位置資訊</string>
   <string name="settings_section_recordings">錄音檔</string>
   <string name="settings_file_prefix">錄音名稱</string>
+  <string name="settings_folder">儲存位置</string>
+  <string name="settings_folder_footer">音樂播放器會列出 Music 資料夾裡的錄音，存到 Podcasts 就不會出現在播放器裡。只影響之後的新錄音。</string>
   <string name="settings_section_about">關於</string>
   <string name="settings_version">版本</string>
   <string name="settings_audio_footer">壓縮較節省空間，無損則保留錄音的所有細節。</string>

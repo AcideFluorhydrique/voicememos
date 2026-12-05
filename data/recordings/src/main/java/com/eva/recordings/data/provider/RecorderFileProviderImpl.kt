@@ -153,7 +153,7 @@ internal class RecorderFileProviderImpl(
 		val metaData = ContentValues().apply {
 			put(
 				MediaStore.Audio.AudioColumns.RELATIVE_PATH,
-				RecordingsConstants.RECORDINGS_MUSIC_PATH
+				RecordingsConstants.recordingsPath(fileSettings.folder)
 			)
 			put(MediaStore.Audio.AudioColumns.DISPLAY_NAME, fileName)
 			put(MediaStore.Audio.AudioColumns.MIME_TYPE, mimeType)
