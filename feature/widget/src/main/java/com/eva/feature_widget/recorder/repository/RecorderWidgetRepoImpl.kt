@@ -19,14 +19,20 @@ import java.io.OutputStream
 class RecorderWidgetRepoImpl(private val context: Context) : RecorderWidgetRepo {
 
 	override suspend fun updateRecordingWidget(state: RecorderState, time: LocalTime?) {
-		val duration = Duration.newBuilder()
-			.setSeconds(time?.second?.toLong() ?: 0L).build()
-
 		val recordingMode = when (state) {
 			RecorderState.RECORDING -> RecordingModeProto.RECORDING
 			RecorderState.PAUSED -> RecordingModeProto.PAUSED
 			else -> RecordingModeProto.IDLE_OR_COMPLETED
 		}
+
+		// the whole time, not only its seconds, which started over every minute. A recording
+		// that is over, saved or discarded, has nothing left to count, its widget reads zero
+		// even when this update with the last time arrives after the reset
+		val seconds = when (recordingMode) {
+			RecordingModeProto.IDLE_OR_COMPLETED -> 0L
+			else -> time?.toSecondOfDay()?.toLong() ?: 0L
+		}
+		val duration = Duration.newBuilder().setSeconds(seconds).build()
 
 		withContext(Dispatchers.IO) {
 			// update the content
