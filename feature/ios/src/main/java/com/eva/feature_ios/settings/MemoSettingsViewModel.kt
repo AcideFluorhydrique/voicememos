@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.eva.datastore.domain.enums.AppThemeMode
 import com.eva.datastore.domain.enums.RecordQuality
 import com.eva.datastore.domain.enums.RecordingEncoders
+import com.eva.datastore.domain.enums.RecordingsFolder
 import com.eva.datastore.domain.models.RecorderAudioSettings
 import com.eva.datastore.domain.models.RecorderFileSettings
 import com.eva.datastore.domain.repository.PreferencesSettingsRepo
@@ -74,6 +75,9 @@ internal class MemoSettingsViewModel @Inject constructor(
 				is MemoSettingsEvent.OnAddLocationChange ->
 					audioSettingsRepo.onAddLocationEnabled(event.enabled)
 
+				is MemoSettingsEvent.OnFolderChange ->
+					fileSettingsRepo.onRecordingsFolderChange(event.folder)
+
 				is MemoSettingsEvent.OnFilePrefixChange -> {
 					val prefix = event.prefix.trim()
 					if (prefix.isEmpty()) {
@@ -95,4 +99,5 @@ internal sealed interface MemoSettingsEvent {
 	data class OnPauseOnCallChange(val enabled: Boolean) : MemoSettingsEvent
 	data class OnAddLocationChange(val enabled: Boolean) : MemoSettingsEvent
 	data class OnFilePrefixChange(val prefix: String) : MemoSettingsEvent
+	data class OnFolderChange(val folder: RecordingsFolder) : MemoSettingsEvent
 }

@@ -11,6 +11,7 @@ import com.eva.database.dao.RecordingsMetadataDao
 import com.eva.database.dao.TrashFileDao
 import com.eva.database.entity.RecordingsMetaDataEntity
 import com.eva.database.entity.TrashFileEntity
+import com.eva.datastore.domain.repository.RecorderFileSettingsRepo
 import com.eva.recordings.R
 import com.eva.recordings.data.utils.toEntity
 import com.eva.recordings.data.utils.toModel
@@ -51,6 +52,7 @@ internal class TrashRecordingsProviderApi29Impl(
 	private val context: Context,
 	private val trashMediaDao: TrashFileDao,
 	private val recordingsDao: RecordingsMetadataDao,
+	private val settings: RecorderFileSettingsRepo,
 ) : RecordingsContentResolverWrapper(context), TrashRecordingsProvider {
 
 	private val folderName = "trash_recordings"
@@ -243,10 +245,11 @@ internal class TrashRecordingsProviderApi29Impl(
 
 		if (!file.exists()) return
 
+		val folder = settings.fileSettings().folder
 		val metaData = ContentValues().apply {
 			put(
 				MediaStore.Audio.AudioColumns.RELATIVE_PATH,
-				RecordingsConstants.RECORDINGS_MUSIC_PATH
+				RecordingsConstants.recordingsPath(folder)
 			)
 			put(MediaStore.Audio.AudioColumns.DISPLAY_NAME, entity.displayName)
 			put(MediaStore.Audio.AudioColumns.MIME_TYPE, entity.mimeType)

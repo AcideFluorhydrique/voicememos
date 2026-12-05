@@ -33,6 +33,7 @@ import com.eva.cupertino.theme.CupertinoTheme
 import com.eva.datastore.domain.enums.AppThemeMode
 import com.eva.datastore.domain.enums.RecordQuality
 import com.eva.datastore.domain.enums.RecordingEncoders
+import com.eva.datastore.domain.enums.RecordingsFolder
 import com.eva.datastore.domain.models.RecorderAudioSettings
 import com.eva.datastore.domain.models.RecorderFileSettings
 import com.eva.feature_ios.R
@@ -52,6 +53,7 @@ internal fun MemoSettingsScreen(
 
 	var showEncoderSheet by rememberSaveable { mutableStateOf(false) }
 	var showPrefixDialog by rememberSaveable { mutableStateOf(false) }
+	var showFolderSheet by rememberSaveable { mutableStateOf(false) }
 
 	Column(
 		modifier = modifier
@@ -183,13 +185,26 @@ internal fun MemoSettingsScreen(
 				}
 			}
 			item(key = "recordings") {
-				CupertinoSection(header = stringResource(R.string.settings_section_recordings)) {
+				CupertinoSection(
+					header = stringResource(R.string.settings_section_recordings),
+					footer = if (canChooseFolder) stringResource(R.string.settings_folder_footer)
+					else null,
+				) {
 					CupertinoRow(
 						title = stringResource(R.string.settings_file_prefix),
 						detail = fileSettings.name,
 						showChevron = true,
 						onClick = { showPrefixDialog = true },
 					)
+					if (canChooseFolder) {
+						CupertinoSeparator()
+						CupertinoRow(
+							title = stringResource(R.string.settings_folder),
+							detail = folderLabel(fileSettings.folder),
+							showChevron = true,
+							onClick = { showFolderSheet = true },
+						)
+					}
 				}
 			}
 			item(key = "about") {
@@ -218,6 +233,21 @@ internal fun MemoSettingsScreen(
 		)
 	}
 
+	if (showFolderSheet) {
+		CupertinoActionSheet(
+			title = stringResource(R.string.settings_folder),
+			onDismissRequest = { showFolderSheet = false },
+			cancelText = stringResource(R.string.action_cancel),
+			actions = RecordingsFolder.entries.map { folder ->
+				CupertinoDialogAction(
+					text = folderLabel(folder),
+					isPreferred = folder == fileSettings.folder,
+					onClick = { onEvent(MemoSettingsEvent.OnFolderChange(folder)) },
+				)
+			},
+		)
+	}
+
 	if (showPrefixDialog) {
 		RenameMemoDialog(
 			initialName = fileSettings.name,
@@ -235,6 +265,19 @@ private fun themeModeLabel(mode: AppThemeMode): String = stringResource(
 		AppThemeMode.DARK -> R.string.settings_theme_dark
 	}
 )
+
+/**The folder's own name, the one a file manager shows, it is not translated*/
+private fun folderLabel(folder: RecordingsFolder): String = when (folder) {
+	RecordingsFolder.MUSIC -> "Music"
+	RecordingsFolder.PODCASTS -> "Podcasts"
+}
+
+/**
+ * From android 12 recordings always go to the recordings folder. Before it media store keeps
+ * audio to a few folders, music or podcasts are the ones left to choose from.
+ */
+private val canChooseFolder: Boolean
+	get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
 
 @Composable
 private fun qualityLabel(quality: RecordQuality): String = stringResource(

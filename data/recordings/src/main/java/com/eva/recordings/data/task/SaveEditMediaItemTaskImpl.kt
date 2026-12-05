@@ -9,6 +9,7 @@ import android.provider.MediaStore
 import android.util.Log
 import com.eva.database.dao.RecordingsMetadataDao
 import com.eva.database.entity.RecordingsMetaDataEntity
+import com.eva.datastore.domain.repository.RecorderFileSettingsRepo
 import com.eva.recordings.data.wrapper.RecordingsConstants
 import com.eva.recordings.domain.tasks.SaveEditMediaItemTask
 import kotlinx.coroutines.CancellationException
@@ -26,6 +27,7 @@ private const val TAG = "SAVE_MEDIA_ITEM_TASK"
 internal class SaveEditMediaItemTaskImpl(
 	private val context: Context,
 	private val recordingDao: RecordingsMetadataDao,
+	private val settings: RecorderFileSettingsRepo,
 ) : SaveEditMediaItemTask {
 
 	private val contentResolver by lazy { context.contentResolver }
@@ -89,11 +91,12 @@ internal class SaveEditMediaItemTaskImpl(
 
 	private suspend fun createUriForFileName(fileName: String, mimeType: String): Uri? =
 		coroutineScope {
+			val folder = settings.fileSettings().folder
 			// metadata
 			val metaData = ContentValues().apply {
 				put(
 					MediaStore.Audio.AudioColumns.RELATIVE_PATH,
-					RecordingsConstants.RECORDINGS_MUSIC_PATH
+					RecordingsConstants.recordingsPath(folder)
 				)
 				put(MediaStore.Audio.AudioColumns.DISPLAY_NAME, fileName)
 				put(MediaStore.Audio.AudioColumns.MIME_TYPE, mimeType)

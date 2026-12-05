@@ -3,6 +3,7 @@ package com.eva.datastore.data.mappers
 import com.eva.datastore.domain.enums.AudioFileNamingFormat
 import com.eva.datastore.domain.enums.RecordQuality
 import com.eva.datastore.domain.enums.RecordingEncoders
+import com.eva.datastore.domain.enums.RecordingsFolder
 import com.eva.datastore.domain.models.RecorderAudioSettings
 import com.eva.datastore.domain.models.RecorderFileSettings
 import com.eva.datastore.proto.FileSettingsProto
@@ -10,6 +11,7 @@ import com.eva.datastore.proto.NamingFormatProto
 import com.eva.datastore.proto.RecorderEncodingFormatsProto
 import com.eva.datastore.proto.RecorderQualityProto
 import com.eva.datastore.proto.RecorderSettingsProto
+import com.eva.datastore.proto.RecordingsFolderProto
 
 internal fun RecorderSettingsProto.toDomain(): RecorderAudioSettings = RecorderAudioSettings(
 	encoders = encoder.toDomain,
@@ -26,7 +28,14 @@ internal fun FileSettingsProto.toDomain(): RecorderFileSettings = RecorderFileSe
 	format = format.toDomain,
 	allowExternalRead = allowExternalRead,
 	exportItemPrefix = exportedItemPrefix,
+	folder = folder.toDomain,
 )
+
+internal val RecordingsFolderProto.toDomain: RecordingsFolder
+	get() = when (this) {
+		RecordingsFolderProto.FOLDER_PODCASTS -> RecordingsFolder.PODCASTS
+		RecordingsFolderProto.FOLDER_MUSIC, RecordingsFolderProto.UNRECOGNIZED -> RecordingsFolder.MUSIC
+	}
 
 internal val RecorderQualityProto.toDomain: RecordQuality
 	get() = when (this) {

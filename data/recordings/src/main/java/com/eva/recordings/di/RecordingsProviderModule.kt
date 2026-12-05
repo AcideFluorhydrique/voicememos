@@ -57,12 +57,14 @@ object RecordingsProviderModule {
 		@ApplicationContext context: Context,
 		trashMetaData: TrashFileDao,
 		metadataDao: RecordingsMetadataDao,
+		fileSettingsRepo: RecorderFileSettingsRepo,
 	): TrashRecordingsProvider = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
 		TrashRecordingsProviderImpl(context = context, recordingsDao = metadataDao)
 	else TrashRecordingsProviderApi29Impl(
 		context = context,
 		trashMediaDao = trashMetaData,
-		recordingsDao = metadataDao
+		recordingsDao = metadataDao,
+		settings = fileSettingsRepo,
 	)
 
 	@Provides
