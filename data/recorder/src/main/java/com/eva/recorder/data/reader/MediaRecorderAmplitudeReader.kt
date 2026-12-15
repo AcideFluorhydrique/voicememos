@@ -86,11 +86,13 @@ class MediaRecorderAmplitudeReader(
 				val amplitude = recorder()?.maxAmplitude ?: break
 				if (currentCoroutineContext().isActive) emit(amplitude.toFloat())
 			}
+		} catch (e: CancellationException) {
+			// a cancellation is an IllegalStateException too, it is no recorder error
+			throw e
 		} catch (e: IllegalStateException) {
 			Log.d(TAG, "RECORDER NOT RECORDING ANYMORE", e)
 		} catch (e: Exception) {
-			if (e is CancellationException) Log.d(TAG, "NO MORE PROCESSING VALUES")
-			else e.printStackTrace()
+			e.printStackTrace()
 		}
 	}.flowOn(Dispatchers.IO)
 
