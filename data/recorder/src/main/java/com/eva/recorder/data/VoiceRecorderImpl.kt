@@ -9,7 +9,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.PermissionChecker
 import com.eva.datastore.domain.repository.RecorderAudioSettingsRepo
 import com.eva.location.domain.repository.LocationProvider
-import com.eva.recorder.data.reader.AudioRecordAmplitudeReader
+import com.eva.recorder.data.reader.MediaRecorderAmplitudeReader
 import com.eva.recorder.domain.VoiceRecorder
 import com.eva.recorder.domain.exceptions.RecorderNotConfiguredException
 import com.eva.recorder.domain.models.RecordedPoint
@@ -53,15 +53,18 @@ internal class VoiceRecorderImpl(
 
 	private val _stopWatch = RecorderStopWatch(delayTime = sampleTime)
 
-	private val _pcmReader by lazy {
-		AudioRecordAmplitudeReader(
-			context = context,
+	@Volatile
+	private var _recorder: MediaRecorder? = null
+
+	// the waveform comes from the recorder itself, a second microphone stream lost the
+	// recording on phones that cannot capture twice (issue #21)
+	private val _amplitudeReader by lazy {
+		MediaRecorderAmplitudeReader(
 			stopWatch = _stopWatch,
-			delayRate = sampleTime
+			delayRate = sampleTime,
+			recorder = { _recorder },
 		)
 	}
-
-	private var _recorder: MediaRecorder? = null
 
 	@Volatile
 	private var _recordingFile: File? = null
@@ -81,7 +84,7 @@ internal class VoiceRecorderImpl(
 
 	override val dataPoints: Flow<List<RecordedPoint>>
 		get() = _stopWatch.recorderState
-			.flatMapLatest(_pcmReader::readAmplitudeBuffered)
+			.flatMapLatest(_amplitudeReader::readAmplitudeBuffered)
 
 	private val _recorderErrors = MutableSharedFlow<Int>(extraBufferCapacity = 1)
 	override val recorderErrors: Flow<Int>
@@ -135,12 +138,6 @@ internal class VoiceRecorderImpl(
 
 		// recorder should be ready by now
 		val recorder = _recorder ?: return@coroutineScope
-		// initiate the amplitude reader
-		_pcmReader.initiateRecorder(
-			sampleRate = quality.sampleRate,
-			isStereo = audioSettings.enableStereo
-		)
-
 		// ensures the file is being created in a different coroutine
 		val fileDeferred = async {
 			fileProvider.createFileForRecording(format.fileExtension)
@@ -215,7 +212,7 @@ internal class VoiceRecorderImpl(
 			// resets the recorder for  next recording
 			Log.d(TAG, "RESTING THE RECORDER")
 			_recorder?.reset()
-			_pcmReader.releaseRecorder()
+			_amplitudeReader.clear()
 		}
 	}
 
@@ -234,7 +231,7 @@ internal class VoiceRecorderImpl(
 			// resets the recorder for  next recording
 			Log.d(TAG, "RESTING THE RECORDER")
 			_recorder?.reset()
-			_pcmReader.releaseRecorder()
+			_amplitudeReader.clear()
 		}
 	}
 
@@ -253,9 +250,8 @@ internal class VoiceRecorderImpl(
 				_recorder?.prepare()
 				Log.d(TAG, "RECORDER PREPARED")
 				//start the recorder
-				_stopWatch.startOrResume()
-				_pcmReader.startRecorder()
 				_recorder?.start()
+				_stopWatch.startOrResume()
 				Log.d(TAG, "RECORDER STARTED")
 			} catch (e: Exception) {
 				// a format without an encoder on this device, opus on android 10, fails here,
@@ -358,8 +354,8 @@ internal class VoiceRecorderImpl(
 		} finally {
 			//set recording file to null
 			_recordingFile = null
-			//set buffer reader to null
-			_pcmReader.releaseRecorder()
+			// forget the waveform
+			_amplitudeReader.clear()
 			// clear the recorder resources
 			Log.d(TAG, "RELEASE RECORDER")
 			_recorder?.release()
