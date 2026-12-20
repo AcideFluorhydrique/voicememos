@@ -8,5 +8,5 @@
   <string name="app_shortcuts_open_last_played">Last Played Item</string>
   <string name="app_shortcuts_open_last_played_text">Opens the last played audio file</string>
   <string name="export_recording_success">Saved to Files</string>
-  <string name="export_recording_failed">Couldn't save the recording</string>
+  <string name="export_recording_failed">Couldn\'t save the recording</string>
 </resources>
