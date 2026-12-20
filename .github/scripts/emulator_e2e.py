@@ -1447,6 +1447,32 @@ def step_deep_links():
 	wait_for(rid='record_button')
 
 
+def step_notification_permission():
+	if API < 33:
+		print('  android 12 and below have no notification permission', flush=True)
+		return
+	perm = 'android.permission.POST_NOTIFICATIONS'
+	# the install grants everything, an app that never asked showed no recording notification
+	sh(f'pm revoke {PKG} {perm}')
+	sh(f'pm clear-permission-flags {PKG} {perm} user-set user-fixed')
+	time.sleep(1)
+	launch()
+	before = recordings()
+	tap(rid='record_button', timeout=30)
+	shot('notification-permission')
+	assert allow_system_dialog(timeout=15), 'the notification permission was never asked for'
+	# the recording went on while the question was up
+	wait_for(text='New Recording', timeout=20)
+	wait_for(desc='Pause', timeout=20)
+	granted = sh(f'dumpsys package {PKG}')
+	assert re.search(perm.replace('.', r'\.') + r': granted=true', granted), \
+		'the notification permission is still not granted'
+	time.sleep(2)
+	tap(text='Done')
+	wait_for(text='New Recording', gone=True)
+	wait_new_recording(before)
+
+
 def step_microphone_refused():
 	sh(f'pm revoke {PKG} android.permission.RECORD_AUDIO')
 	# refused twice it counts as don't ask again from android 11, a retry could not ask at all
@@ -1495,6 +1521,7 @@ STEPS = [
 	step_record_pause_resume_save,
 	step_record_discard,
 	step_record_in_background,
+	step_notification_permission,
 	step_notification_buttons,
 	step_play_seek_speed,
 	step_rename,

@@ -102,6 +102,14 @@ internal fun VoiceMemosScreen(
 		else Manifest.permission.READ_EXTERNAL_STORAGE
 	)
 	val micPermission = rememberPermissionState(Manifest.permission.RECORD_AUDIO)
+	// from android 13 even the notification of the recording service needs the permission,
+	// without it a recording goes on with nothing in the notification shade to show for it
+	val notificationPermission = rememberPermissionState(
+		permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+			Manifest.permission.POST_NOTIFICATIONS
+		else Manifest.permission.RECORD_AUDIO
+	)
+	var askedForNotifications by rememberSaveable { mutableStateOf(false) }
 
 	// rotating recreates the activity, the recorder sheet closed while the recording went on
 	var showRecorderSheet by rememberSaveable { mutableStateOf(false) }
@@ -264,6 +272,13 @@ internal fun VoiceMemosScreen(
 						onEvent(MemoScreenEvent.OnCollapseMemo)
 						onRecorderAction(RecorderAction.StartRecorderAction)
 						showRecorderSheet = true
+						// asked once a launch, the recording does not wait for the answer
+						if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+							!notificationPermission.isGranted && !askedForNotifications
+						) {
+							askedForNotifications = true
+							notificationPermission.onRequest()
+						}
 					}
 				}
 			},
