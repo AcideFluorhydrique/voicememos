@@ -36,6 +36,8 @@
 
   <string name="recorder_start">录音</string>
   <string name="recorder_stop">停止</string>
+  <string name="action_add_marker">添加标记</string>
+  <string name="label_markers_count">标记：%1$d</string>
   <string name="recorder_pause">暂停</string>
   <string name="recorder_resume">继续</string>
   <string name="recorder_discard_title">要删除这段录音吗？</string>

@@ -3,6 +3,7 @@ package com.eva.feature_ios.home
 import androidx.lifecycle.viewModelScope
 import com.com.visualizer.domain.AudioVisualizer
 import com.com.visualizer.domain.exception.DecoderExistsException
+import com.eva.bookmarks.domain.provider.RecordingBookmarksProvider
 import com.eva.feature_ios.home.state.MemoPlaybackState
 import com.eva.feature_ios.home.state.MemoScreenEvent
 import com.eva.feature_ios.util.CoroutineLifecycleOwner
@@ -24,6 +25,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -34,13 +36,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Drives the memos list together with the inline player, the two live in the same place
@@ -52,6 +58,7 @@ internal class VoiceMemosViewModel @Inject constructor(
 	private val fileProvider: PlayerFileProvider,
 	private val trashProvider: TrashRecordingsProvider,
 	private val secondaryDataProvider: RecordingsSecondaryDataProvider,
+	private val bookmarksProvider: RecordingBookmarksProvider,
 	private val renameUseCase: RenameRecordingUseCase,
 	private val shareUtils: ShareRecordingsUtil,
 	private val player: AudioFilePlayer,
@@ -102,6 +109,23 @@ internal class VoiceMemosViewModel @Inject constructor(
 			initialValue = floatArrayOf()
 		)
 
+	/**The markers of the expanded recording, earliest first*/
+	@OptIn(ExperimentalCoroutinesApi::class)
+	val markers: StateFlow<ImmutableList<Duration>> = _selectedMemoId
+		.flatMapLatest { memoId ->
+			if (memoId == null) flowOf(emptyList<Duration>())
+			else bookmarksProvider.getRecordingBookmarksFromId(memoId)
+				.map { bookmarks ->
+					bookmarks.map { it.timeStamp.toMillisecondOfDay().milliseconds }.sorted()
+				}
+		}
+		.map { times -> times.toImmutableList() }
+		.stateIn(
+			scope = viewModelScope,
+			started = SharingStarted.WhileSubscribed(5_000),
+			initialValue = persistentListOf()
+		)
+
 	val playbackState = combine(
 		player.trackInfoAsFlow,
 		player.isPlaying,
@@ -130,6 +154,7 @@ internal class VoiceMemosViewModel @Inject constructor(
 			MemoScreenEvent.OnTogglePlayPause -> togglePlayPause()
 			is MemoScreenEvent.OnSeek -> onSeek(event.ratio)
 			MemoScreenEvent.OnSeekFinished -> onSeekFinished()
+			is MemoScreenEvent.OnSeekToMarker -> player.onSeekDuration(event.position)
 			is MemoScreenEvent.OnSkip -> player.seekPlayerByNDuration(event.amount, event.rewind)
 			is MemoScreenEvent.OnSpeedChange -> onSpeedChange(event.speed)
 			is MemoScreenEvent.OnRename -> renameMemo(event.memo, event.newName)

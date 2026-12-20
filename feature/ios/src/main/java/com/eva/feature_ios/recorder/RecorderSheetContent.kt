@@ -33,6 +33,8 @@ internal fun RecorderSheetContent(
 	recorderState: RecorderState,
 	elapsed: Duration,
 	amplitudes: () -> FloatArray,
+	markerCount: Int,
+	onAddMarker: () -> Unit,
 	onToggleRecording: () -> Unit,
 	onDiscard: () -> Unit,
 	onSave: () -> Unit,
@@ -77,6 +79,17 @@ internal fun RecorderSheetContent(
 			style = CupertinoTheme.typography.footnote,
 			color = colors.secondaryLabel,
 		)
+		CupertinoTextButton(
+			text = stringResource(R.string.action_add_marker),
+			onClick = onAddMarker,
+		)
+		if (markerCount > 0) {
+			CupertinoText(
+				text = stringResource(R.string.label_markers_count, markerCount),
+				style = CupertinoTheme.typography.footnote,
+				color = colors.secondaryLabel,
+			)
+		}
 		Row(
 			modifier = Modifier
 				.fillMaxWidth()

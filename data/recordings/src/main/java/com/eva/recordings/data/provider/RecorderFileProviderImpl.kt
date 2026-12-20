@@ -138,8 +138,9 @@ internal class RecorderFileProviderImpl(
 			}
 
 			AudioFileNamingFormat.COUNT -> {
-				val currentCount = getItemNumber()
-				"${currentCount + 1}".padStart(3, '0').trim()
+				val relativePath = RecordingsConstants.recordingsPath(fileSettings.folder)
+				val next = nextCounterValue(existingNames(relativePath), fileSettings.name)
+				next.toString().padStart(3, '0')
 			}
 		}
 
@@ -172,10 +173,16 @@ internal class RecorderFileProviderImpl(
 	}
 
 
-	private suspend fun getItemNumber(): Int {
-		val projection = arrayOf(MediaStore.Audio.AudioColumns._ID)
-		val selection = "${MediaStore.Audio.AudioColumns.OWNER_PACKAGE_NAME} = ?"
-		val selectionArgs = arrayOf(context.packageName)
+	/**
+	 * Display names of the recordings this app already saved in [relativePath], the folder
+	 * the next one goes to.
+	 */
+	private suspend fun existingNames(relativePath: String): List<String> {
+		val projection = arrayOf(MediaStore.Audio.AudioColumns.DISPLAY_NAME)
+		// the media store keeps the path with a trailing slash
+		val selection = "${MediaStore.Audio.AudioColumns.OWNER_PACKAGE_NAME} = ? AND " +
+				"${MediaStore.Audio.AudioColumns.RELATIVE_PATH} LIKE ?"
+		val selectionArgs = arrayOf(context.packageName, "${relativePath.trimEnd('/')}/%")
 
 		val bundle = bundleOf(
 			ContentResolver.QUERY_ARG_SQL_SELECTION to selection,
@@ -188,9 +195,26 @@ internal class RecorderFileProviderImpl(
 				projection,
 				bundle,
 				null
-			)
-				?.use { cursor -> cursor.count }
-				?: 0
+			)?.use { cursor ->
+				val column = cursor.getColumnIndexOrThrow(MediaStore.Audio.AudioColumns.DISPLAY_NAME)
+				buildList {
+					while (cursor.moveToNext()) cursor.getString(column)?.let(::add)
+				}
+			} ?: emptyList()
+		}
+	}
+
+	internal companion object {
+		/**
+		 * The number after the highest "name-NNN" in [existingNames], 1 when there is none.
+		 * A gap left by a deleted recording is not filled again.
+		 */
+		fun nextCounterValue(existingNames: List<String>, name: String): Int {
+			val pattern = Regex("^${Regex.escape(name)}-(\\d+)\\.[^.]+$")
+			val highest = existingNames
+				.mapNotNull { pattern.matchEntire(it)?.groupValues?.get(1)?.toIntOrNull() }
+				.maxOrNull() ?: 0
+			return highest + 1
 		}
 	}
 }

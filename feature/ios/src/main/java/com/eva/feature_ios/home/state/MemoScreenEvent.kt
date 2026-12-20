@@ -21,6 +21,9 @@ internal sealed interface MemoScreenEvent {
 
 	data object OnSeekFinished : MemoScreenEvent
 
+	/**Jumps to a marker that was dropped while the recording was made*/
+	data class OnSeekToMarker(val position: Duration) : MemoScreenEvent
+
 	data class OnSkip(val amount: Duration, val rewind: Boolean = false) : MemoScreenEvent
 
 	data class OnSpeedChange(val speed: PlayerPlayBackSpeed) : MemoScreenEvent

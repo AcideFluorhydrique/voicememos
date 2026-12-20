@@ -36,6 +36,8 @@
 
   <string name="recorder_start">Record</string>
   <string name="recorder_stop">Stop</string>
+  <string name="action_add_marker">Add Marker</string>
+  <string name="label_markers_count">Markers: %1$d</string>
   <string name="recorder_pause">Pause</string>
   <string name="recorder_resume">Resume</string>
   <string name="recorder_discard_title">Discard Recording?</string>

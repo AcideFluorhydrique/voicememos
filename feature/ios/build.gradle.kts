@@ -31,6 +31,7 @@ dependencies {
 
 	implementation(project(":data:recorder"))
 	implementation(project(":data:recordings"))
+	implementation(project(":data:bookmarks"))
 	implementation(project(":data:player"))
 	implementation(project(":data:editor"))
 	implementation(project(":data:visualizer"))
