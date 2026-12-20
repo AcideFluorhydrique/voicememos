@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalTime
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -155,6 +156,7 @@ internal class VoiceMemosViewModel @Inject constructor(
 			is MemoScreenEvent.OnSeek -> onSeek(event.ratio)
 			MemoScreenEvent.OnSeekFinished -> onSeekFinished()
 			is MemoScreenEvent.OnSeekToMarker -> player.onSeekDuration(event.position)
+			MemoScreenEvent.OnAddBookmark -> addBookmarkAtPlayhead()
 			is MemoScreenEvent.OnSkip -> player.seekPlayerByNDuration(event.amount, event.rewind)
 			is MemoScreenEvent.OnSpeedChange -> onSpeedChange(event.speed)
 			is MemoScreenEvent.OnRename -> renameMemo(event.memo, event.newName)
@@ -163,6 +165,16 @@ internal class VoiceMemosViewModel @Inject constructor(
 			is MemoScreenEvent.OnShare -> shareMemo(event.memo)
 			is MemoScreenEvent.OnExport -> exportMemo(event.memo, event.destinationUri)
 			is MemoScreenEvent.OnToggleFavourite -> toggleFavourite(event.memo)
+		}
+	}
+
+	private fun addBookmarkAtPlayhead() {
+		val memoId = _selectedMemoId.value ?: return
+		val second = playbackState.value.current.inWholeSeconds.coerceIn(0L, 86_399L)
+		// bookmarks sit on whole seconds, a second tap on the same spot adds nothing
+		if (markers.value.any { it.inWholeSeconds == second }) return
+		viewModelScope.launch {
+			bookmarksProvider.createBookMarks(memoId, listOf(LocalTime.fromSecondOfDay(second.toInt())))
 		}
 	}
 

@@ -47,6 +47,7 @@ internal fun MemoPlayerCard(
 	waveform: () -> FloatArray,
 	markers: List<Duration>,
 	onSeekToMarker: (Duration) -> Unit,
+	onAddBookmark: () -> Unit,
 	onPlayPause: () -> Unit,
 	onSeek: (Float) -> Unit,
 	onSeekFinished: () -> Unit,
@@ -96,16 +97,15 @@ internal fun MemoPlayerCard(
 				color = colors.secondaryLabel,
 			)
 		}
-		if (markers.isNotEmpty()) {
-			Row(
-				modifier = Modifier
-					.fillMaxWidth()
-					.horizontalScroll(rememberScrollState()),
-				horizontalArrangement = Arrangement.spacedBy(8.dp),
-			) {
-				markers.forEach { marker ->
-					MarkerChip(time = marker, onClick = { onSeekToMarker(marker) })
-				}
+		Row(
+			modifier = Modifier
+				.fillMaxWidth()
+				.horizontalScroll(rememberScrollState()),
+			horizontalArrangement = Arrangement.spacedBy(8.dp),
+		) {
+			AddBookmarkChip(onClick = onAddBookmark)
+			markers.forEach { marker ->
+				MarkerChip(time = marker, onClick = { onSeekToMarker(marker) })
 			}
 		}
 		Row(
@@ -212,6 +212,29 @@ private fun SkipButton(
 			text = SKIP_AMOUNT.inWholeSeconds.toString(),
 			style = CupertinoTheme.typography.caption2.copy(fontWeight = FontWeight.SemiBold),
 			color = colors.label,
+		)
+	}
+}
+
+@Composable
+private fun AddBookmarkChip(
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+) {
+	val colors = CupertinoTheme.colors
+
+	Box(
+		modifier = modifier
+			.testTag("player_add_bookmark")
+			.pressable(onClick = onClick)
+			.background(color = colors.fill, shape = CircleShape)
+			.padding(horizontal = 10.dp, vertical = 6.dp),
+		contentAlignment = Alignment.Center,
+	) {
+		CupertinoText(
+			text = "+ " + stringResource(R.string.action_add_marker),
+			style = CupertinoTheme.typography.caption.copy(fontWeight = FontWeight.SemiBold),
+			color = colors.accent,
 		)
 	}
 }

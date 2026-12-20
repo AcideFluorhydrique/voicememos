@@ -36,8 +36,8 @@
 
   <string name="recorder_start">Record</string>
   <string name="recorder_stop">Stop</string>
-  <string name="action_add_marker">Add Marker</string>
-  <string name="label_markers_count">Markers: %1$d</string>
+  <string name="action_add_marker">Add Bookmark</string>
+  <string name="label_markers_count">Bookmarks: %1$d</string>
   <string name="recorder_pause">Pause</string>
   <string name="recorder_resume">Resume</string>
   <string name="recorder_discard_title">Discard Recording?</string>
@@ -81,6 +81,7 @@
   <string name="settings_add_location">Add Location Name</string>
   <string name="settings_section_recordings">Recordings</string>
   <string name="settings_file_prefix">Recording Name</string>
+  <string name="settings_number_recordings">Number Recordings</string>
   <string name="settings_folder">Save In</string>
   <string name="settings_folder_footer">Music players list what is in Music, recordings saved in Podcasts stay out of them. Applies to new recordings.</string>
   <string name="settings_section_about">About</string>

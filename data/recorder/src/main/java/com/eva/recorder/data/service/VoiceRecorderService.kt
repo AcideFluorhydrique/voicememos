@@ -303,11 +303,10 @@ internal class VoiceRecorderService : LifecycleService() {
 		val timeWhenClicked = voiceRecorder.recorderTimer.value
 		//should be a multiple of 100
 		val closestSecond = timeWhenClicked.roundToClosestSeconds()
-		if (closestSecond <= timeWhenClicked) {
-			// add it to bookmarks
-			Log.d(LOGGER_TAG, "BOOKMARKS ADDED :$closestSecond")
-			_bookMarks.update { it + closestSecond }
-		}
+		// a click in the second half of a second rounds up, it is still a valid bookmark
+		// (the ones past the recorded end are dropped when saving)
+		Log.d(LOGGER_TAG, "BOOKMARKS ADDED :$closestSecond")
+		_bookMarks.update { it + closestSecond }
 	}
 
 	private suspend fun clearAndSaveBookMarks(

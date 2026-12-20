@@ -31,6 +31,7 @@ import com.eva.cupertino.components.CupertinoSwitch
 import com.eva.cupertino.components.CupertinoTextButton
 import com.eva.cupertino.theme.CupertinoTheme
 import com.eva.datastore.domain.enums.AppThemeMode
+import com.eva.datastore.domain.enums.AudioFileNamingFormat
 import com.eva.datastore.domain.enums.RecordQuality
 import com.eva.datastore.domain.enums.RecordingEncoders
 import com.eva.datastore.domain.enums.RecordingsFolder
@@ -195,6 +196,24 @@ internal fun MemoSettingsScreen(
 						detail = fileSettings.name,
 						showChevron = true,
 						onClick = { showPrefixDialog = true },
+					)
+					CupertinoSeparator()
+					CupertinoRow(
+						title = stringResource(R.string.settings_number_recordings),
+						trailing = {
+							CupertinoSwitch(
+								checked = fileSettings.format == AudioFileNamingFormat.COUNT,
+								onCheckedChange = { enabled ->
+									onEvent(
+										MemoSettingsEvent.OnNamingFormatChange(
+											if (enabled) AudioFileNamingFormat.COUNT
+											else AudioFileNamingFormat.DATE_TIME
+										)
+									)
+								},
+								modifier = Modifier.testTag("switch_number_recordings"),
+							)
+						},
 					)
 					if (canChooseFolder) {
 						CupertinoSeparator()

@@ -75,6 +75,7 @@
     <string name="settings_add_location">Ajouter le nom du lieu</string>
     <string name="settings_section_recordings">Enregistrements</string>
     <string name="settings_file_prefix">Nom de l\'enregistrement</string>
+  <string name="settings_number_recordings">Numéroter les enregistrements</string>
     <string name="settings_section_about">À propos</string>
     <string name="settings_version">Version</string>
     <string name="permission_mic_title">Accès au microphone</string>

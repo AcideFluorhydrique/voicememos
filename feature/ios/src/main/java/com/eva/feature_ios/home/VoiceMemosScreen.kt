@@ -193,6 +193,7 @@ internal fun VoiceMemosScreen(
 								onSeekToMarker = { position ->
 									onEvent(MemoScreenEvent.OnSeekToMarker(position))
 								},
+								onAddBookmark = { onEvent(MemoScreenEvent.OnAddBookmark) },
 								onPlayPause = { onEvent(MemoScreenEvent.OnTogglePlayPause) },
 								onSeek = { ratio -> onEvent(MemoScreenEvent.OnSeek(ratio)) },
 								onSeekFinished = { onEvent(MemoScreenEvent.OnSeekFinished) },
