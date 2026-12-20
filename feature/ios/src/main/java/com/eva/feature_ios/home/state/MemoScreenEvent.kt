@@ -34,5 +34,8 @@ internal sealed interface MemoScreenEvent {
 
 	data class OnShare(val memo: RecordedVoiceModel) : MemoScreenEvent
 
+	/**The user picked where to save a copy of the recording through the system file picker*/
+	data class OnExport(val memo: RecordedVoiceModel, val destinationUri: String) : MemoScreenEvent
+
 	data class OnToggleFavourite(val memo: RecordedVoiceModel) : MemoScreenEvent
 }

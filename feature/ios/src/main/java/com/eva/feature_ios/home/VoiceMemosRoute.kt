@@ -1,6 +1,15 @@
 package com.eva.feature_ios.home
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import android.os.Build
 import androidx.activity.result.IntentSenderRequest
 import androidx.compose.ui.platform.LocalContext
@@ -84,6 +93,16 @@ fun NavGraphBuilder.voiceMemosRoute(controller: NavHostController) =
 
 		val context = LocalContext.current
 
+		// the recording waiting for the user to pick where its copy goes
+		var memoToExport by remember { mutableStateOf<RecordedVoiceModel?>(null) }
+		val saveToFiles = rememberLauncherForActivityResult(CreateAudioDocument()) { destination ->
+			val memo = memoToExport
+			memoToExport = null
+			if (memo != null && destination != null) {
+				memosViewModel.onEvent(MemoScreenEvent.OnExport(memo, destination.toString()))
+			}
+		}
+
 		val requestConsent = rememberMediaConsentLauncher<MemoConsent> { consent ->
 			when (consent) {
 				is MemoConsent.Trash ->
@@ -152,6 +171,16 @@ fun NavGraphBuilder.voiceMemosRoute(controller: NavHostController) =
 				memosViewModel.pausePlayback()
 				recorderViewModel.onAction(action)
 			},
+			onSaveToFiles = { memo ->
+				memoToExport = memo
+				try {
+					saveToFiles.launch(memo.displayName to memo.mimeType)
+				} catch (e: ActivityNotFoundException) {
+					// a device without the system file picker, nothing to offer
+					memoToExport = null
+					e.printStackTrace()
+				}
+			},
 			onNavigateToTrim = { audioId ->
 				controller.navigate(IosRoutes.TrimEditor(audioId))
 			},
@@ -169,4 +198,21 @@ private sealed interface MemoConsent {
 	data class Trash(val memo: RecordedVoiceModel) : MemoConsent
 	data class Rename(val memo: RecordedVoiceModel, val newName: String) : MemoConsent
 	data class Retry(val event: MemoScreenEvent) : MemoConsent
+}
+
+/**
+ * The system file picker in save mode, suggesting the recording's own file name. The
+ * stock CreateDocument contract fixes the type when it is built, a recording can be of
+ * any of the formats the recorder writes, so the name and the type come with each launch.
+ */
+private class CreateAudioDocument : ActivityResultContract<Pair<String, String>, Uri?>() {
+
+	override fun createIntent(context: Context, input: Pair<String, String>): Intent =
+		Intent(Intent.ACTION_CREATE_DOCUMENT)
+			.addCategory(Intent.CATEGORY_OPENABLE)
+			.setType(input.second.ifBlank { "audio/*" })
+			.putExtra(Intent.EXTRA_TITLE, input.first)
+
+	override fun parseResult(resultCode: Int, intent: Intent?): Uri? =
+		intent?.data?.takeIf { resultCode == Activity.RESULT_OK }
 }

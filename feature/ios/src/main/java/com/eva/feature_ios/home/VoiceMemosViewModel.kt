@@ -136,6 +136,7 @@ internal class VoiceMemosViewModel @Inject constructor(
 			is MemoScreenEvent.OnDelete -> deleteMemo(event.memo)
 			is MemoScreenEvent.OnTrashedBySystem -> onTrashedBySystem(event.memo)
 			is MemoScreenEvent.OnShare -> shareMemo(event.memo)
+			is MemoScreenEvent.OnExport -> exportMemo(event.memo, event.destinationUri)
 			is MemoScreenEvent.OnToggleFavourite -> toggleFavourite(event.memo)
 		}
 	}
@@ -284,6 +285,21 @@ internal class VoiceMemosViewModel @Inject constructor(
 		if (_selectedMemoId.value == memo.id) collapseSelection()
 
 		viewModelScope.launch { secondaryDataProvider.deleteRecordingMetaDataBulk(listOf(memo)) }
+	}
+
+	private fun exportMemo(memo: RecordedVoiceModel, destinationUri: String) = viewModelScope.launch {
+		when (val result = shareUtils.exportAudioFile(memo.fileUri, destinationUri)) {
+			is Resource.Error -> {
+				val message = result.message ?: result.error.message ?: "Cannot save the recording"
+				_uiEvents.emit(UIEvents.ShowSnackBar(message))
+			}
+
+			is Resource.Success -> result.message?.let { message ->
+				_uiEvents.emit(UIEvents.ShowToast(message))
+			}
+
+			Resource.Loading -> {}
+		}
 	}
 
 	private fun shareMemo(memo: RecordedVoiceModel) = viewModelScope.launch {

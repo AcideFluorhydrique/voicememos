@@ -84,6 +84,7 @@ internal fun VoiceMemosScreen(
 	onEvent: (MemoScreenEvent) -> Unit,
 	onRecorderAction: (RecorderAction) -> Unit,
 	onNavigateToTrim: (Long) -> Unit,
+	onSaveToFiles: (RecordedVoiceModel) -> Unit,
 	onNavigateToDeleted: () -> Unit,
 	onNavigateToSettings: () -> Unit,
 	modifier: Modifier = Modifier,
@@ -358,6 +359,10 @@ internal fun VoiceMemosScreen(
 			CupertinoDialogAction(
 				text = stringResource(R.string.action_share),
 				onClick = { onEvent(MemoScreenEvent.OnShare(actionsMemo)) },
+			),
+			CupertinoDialogAction(
+				text = stringResource(R.string.action_save_to_files),
+				onClick = { onSaveToFiles(actionsMemo) },
 			),
 			CupertinoDialogAction(
 				text = stringResource(R.string.action_delete),

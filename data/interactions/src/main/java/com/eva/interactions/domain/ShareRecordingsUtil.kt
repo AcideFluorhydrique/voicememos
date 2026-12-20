@@ -11,5 +11,14 @@ interface ShareRecordingsUtil {
 
 	fun shareAudioFile(audioFileModel: AudioFileModel): Resource<Unit, Exception>
 
+	/**
+	 * Copies a recording into a document the user picked through the system file picker,
+	 * a folder of their own, a file manager or a cloud drive.
+	 *
+	 * @param sourceUri the recording's content uri
+	 * @param destinationUri the document uri the picker returned
+	 */
+	suspend fun exportAudioFile(sourceUri: String, destinationUri: String): Resource<Unit, Exception>
+
 	suspend fun shareBookmarksCsv(bookmarks: Collection<AudioBookmarkModel>): Resource<Unit, Exception>
 }

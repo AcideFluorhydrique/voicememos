@@ -9,6 +9,7 @@
   <string name="action_cancel">取消</string>
   <string name="action_delete">删除</string>
   <string name="action_share">分享</string>
+  <string name="action_save_to_files">存储到文件</string>
   <string name="action_rename">重新命名</string>
   <string name="action_save">保存</string>
   <string name="action_favourite">加入喜好</string>

@@ -1,0 +1,4 @@
+<resources>
+  <string name="export_recording_success">已儲存到檔案</string>
+  <string name="export_recording_failed">無法儲存錄音</string>
+</resources>
