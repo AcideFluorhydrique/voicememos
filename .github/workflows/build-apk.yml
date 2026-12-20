@@ -40,6 +40,9 @@ jobs:
       - name: Assemble the debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
+      - name: Run visualizer unit tests
+        run: ./gradlew :data:visualizer:testDebugUnitTest --stacktrace
+
       - name: Upload the debug APK
         uses: actions/upload-artifact@v4
         with:

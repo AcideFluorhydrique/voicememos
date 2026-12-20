@@ -86,18 +86,27 @@ internal class AudioVisualizerImpl(
 
 			Log.i(TAG, "MEDIA CODEC DECODER CREATED")
 
-			// setup callbacks
 			decoder.setOnBufferDecode(::updateVisuals)
 			decoder.setOnComplete {
 				Log.d(TAG, "DECODER JOB IS DONE RELEASING THE HANDLER")
-				// release the objects
 				releaseDecoder()
-				// decoder work is done so we can kill it now
 				if (handler != null) threadHandler.stopThread(handler)
 			}
-			decoder.initiateExtraction(extractor, dataSource, fileUri.toUri())
+			decoder.setOnFailure { error ->
+				Log.e(TAG, "DECODER FAILED", error)
+				releaseDecoder()
+				if (handler != null) threadHandler.stopThread(handler)
+			}
+			val result = decoder.initiateExtraction(extractor, dataSource, fileUri.toUri())
+			if (result.isFailure) {
+				releaseDecoder()
+				if (handler != null) threadHandler.stopThread(handler)
+			}
+			result
 		} catch (e: Exception) {
 			Log.e(TAG, "CANNOT DECODE THIS URI", e)
+			releaseDecoder()
+			if (handler != null) threadHandler.stopThread(handler)
 			Result.failure(e)
 		}
 	}
