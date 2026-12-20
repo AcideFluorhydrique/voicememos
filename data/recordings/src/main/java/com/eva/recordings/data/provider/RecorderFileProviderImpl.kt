@@ -174,15 +174,15 @@ internal class RecorderFileProviderImpl(
 
 
 	/**
-	 * Display names of the recordings this app already saved in [relativePath], the folder
+	 * Display names of the recordings already saved in [relativePath], the folder
 	 * the next one goes to.
 	 */
 	private suspend fun existingNames(relativePath: String): List<String> {
 		val projection = arrayOf(MediaStore.Audio.AudioColumns.DISPLAY_NAME)
-		// the media store keeps the path with a trailing slash
-		val selection = "${MediaStore.Audio.AudioColumns.OWNER_PACKAGE_NAME} = ? AND " +
-				"${MediaStore.Audio.AudioColumns.RELATIVE_PATH} LIKE ?"
-		val selectionArgs = arrayOf(context.packageName, "${relativePath.trimEnd('/')}/%")
+		// the media store keeps the path with a trailing slash. The owner is left out on
+		// purpose, it is forgotten after a reinstall, the folder only holds this app's files
+		val selection = "${MediaStore.Audio.AudioColumns.RELATIVE_PATH} LIKE ?"
+		val selectionArgs = arrayOf("${relativePath.trimEnd('/')}/%")
 
 		val bundle = bundleOf(
 			ContentResolver.QUERY_ARG_SQL_SELECTION to selection,
