@@ -75,11 +75,16 @@
     <string name="settings_add_location">Ajouter le nom du lieu</string>
     <string name="settings_section_recordings">Enregistrements</string>
     <string name="settings_file_prefix">Nom de l\'enregistrement</string>
-  <string name="settings_number_recordings">Numéroter les enregistrements</string>
+    <string name="settings_number_recordings">Numéroter les enregistrements</string>
     <string name="settings_section_about">À propos</string>
     <string name="settings_version">Version</string>
     <string name="permission_mic_title">Accès au microphone</string>
     <string name="permission_mic_message">Mémo Vocal a besoin du microphone pour pouvoir enregistrer l\'audio.</string>
     <string name="permission_media_title">Accès audio</string>
     <string name="permission_media_message">Mémo Vocal a besoin d\'accéder à vos fichiers audios pour vous montrer vos enregistrements.</string>
+    <string name="action_save_to_files"></string>
+    <string name="label_markers_count"></string>
+    <string name="action_add_marker"></string>
+    <string name="settings_folder_footer"></string>
+    <string name="settings_folder"></string>
 </resources>
