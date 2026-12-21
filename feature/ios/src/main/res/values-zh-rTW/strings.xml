@@ -36,6 +36,8 @@
 
   <string name="recorder_start">錄音</string>
   <string name="recorder_stop">停止</string>
+  <string name="action_add_marker">新增標記</string>
+  <string name="label_markers_count">標記：%1$d</string>
   <string name="recorder_pause">暫停</string>
   <string name="recorder_resume">繼續</string>
   <string name="recorder_discard_title">要刪除這段錄音嗎？</string>
@@ -79,6 +81,7 @@
   <string name="settings_add_location">加入位置資訊</string>
   <string name="settings_section_recordings">錄音檔</string>
   <string name="settings_file_prefix">錄音名稱</string>
+  <string name="settings_number_recordings">按序號命名</string>
   <string name="settings_folder">儲存位置</string>
   <string name="settings_folder_footer">音樂播放器會列出 Music 資料夾裡的錄音，存到 Podcasts 就不會出現在播放器裡。只影響之後的新錄音。</string>
   <string name="settings_section_about">關於</string>

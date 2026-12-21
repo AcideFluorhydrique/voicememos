@@ -77,9 +77,11 @@ internal fun VoiceMemosScreen(
 	selectedMemoId: Long?,
 	playbackState: MemoPlaybackState,
 	waveform: () -> FloatArray,
+	markers: ImmutableList<Duration>,
 	recorderState: RecorderState,
 	recorderElapsed: Duration,
 	recorderAmplitudes: () -> FloatArray,
+	recorderMarkerCount: Int,
 	isRecorderReady: Boolean,
 	onEvent: (MemoScreenEvent) -> Unit,
 	onRecorderAction: (RecorderAction) -> Unit,
@@ -187,6 +189,11 @@ internal fun VoiceMemosScreen(
 							MemoPlayerCard(
 								state = playbackState,
 								waveform = waveform,
+								markers = markers,
+								onSeekToMarker = { position ->
+									onEvent(MemoScreenEvent.OnSeekToMarker(position))
+								},
+								onAddBookmark = { onEvent(MemoScreenEvent.OnAddBookmark) },
 								onPlayPause = { onEvent(MemoScreenEvent.OnTogglePlayPause) },
 								onSeek = { ratio -> onEvent(MemoScreenEvent.OnSeek(ratio)) },
 								onSeekFinished = { onEvent(MemoScreenEvent.OnSeekFinished) },
@@ -278,6 +285,11 @@ internal fun VoiceMemosScreen(
 				recorderState = recorderState,
 				elapsed = recorderElapsed,
 				amplitudes = recorderAmplitudes,
+				markerCount = recorderMarkerCount,
+				onAddMarker = {
+					haptics.light()
+					onRecorderAction(RecorderAction.AddBookMarkAction)
+				},
 				onToggleRecording = {
 					haptics.medium()
 					val action = if (recorderState == RecorderState.PAUSED) {

@@ -64,10 +64,12 @@ fun NavGraphBuilder.voiceMemosRoute(controller: NavHostController) =
 		val selectedMemoId by memosViewModel.selectedMemoId.collectAsStateWithLifecycle()
 		val playbackState by memosViewModel.playbackState.collectAsStateWithLifecycle()
 		val waveform by memosViewModel.waveform.collectAsStateWithLifecycle()
+		val markers by memosViewModel.markers.collectAsStateWithLifecycle()
 
 		val recorderState by recorderViewModel.recorderState.collectAsStateWithLifecycle()
 		val elapsed by recorderViewModel.elapsedTime.collectAsStateWithLifecycle()
 		val recorderAmplitudes by recorderViewModel.amplitudes.collectAsStateWithLifecycle()
+		val recorderMarkerCount by recorderViewModel.markerCount.collectAsStateWithLifecycle()
 		val isRecorderReady by recorderViewModel.isRecorderReady.collectAsStateWithLifecycle()
 
 		val currentRecorderViewModel by rememberUpdatedState(recorderViewModel)
@@ -124,9 +126,11 @@ fun NavGraphBuilder.voiceMemosRoute(controller: NavHostController) =
 			selectedMemoId = selectedMemoId,
 			playbackState = playbackState,
 			waveform = { waveform },
+			markers = markers,
 			recorderState = recorderState,
 			recorderElapsed = elapsed,
 			recorderAmplitudes = { recorderAmplitudes },
+			recorderMarkerCount = recorderMarkerCount,
 			isRecorderReady = isRecorderReady,
 			onEvent = { event ->
 				// a recording left behind by an earlier install has no owner, android 11

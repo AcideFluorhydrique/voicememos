@@ -53,6 +53,15 @@ internal class MemoRecorderViewModel @Inject constructor(
 			initialValue = Duration.ZERO
 		)
 
+	/**How many markers the running recording has so far*/
+	val markerCount = serviceBinder.bookMarkTimes
+		.map { markers -> markers.size }
+		.stateIn(
+			scope = viewModelScope,
+			started = SharingStarted.WhileSubscribed(10_000),
+			initialValue = 0
+		)
+
 	/**Only the real samples are kept, the padding ones would flatten the waveform*/
 	val amplitudes = serviceBinder.amplitudes
 		.map { points ->

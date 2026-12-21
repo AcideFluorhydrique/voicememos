@@ -1,6 +1,7 @@
 package com.eva.feature_ios.home.composables
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,6 +32,7 @@ import com.eva.cupertino.waveform.PlaybackWaveform
 import com.eva.feature_ios.R
 import com.eva.feature_ios.home.state.MemoPlaybackState
 import com.eva.player.domain.model.PlayerPlayBackSpeed
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 private val SKIP_AMOUNT = 15.seconds
@@ -42,6 +45,9 @@ private val SKIP_AMOUNT = 15.seconds
 internal fun MemoPlayerCard(
 	state: MemoPlaybackState,
 	waveform: () -> FloatArray,
+	markers: List<Duration>,
+	onSeekToMarker: (Duration) -> Unit,
+	onAddBookmark: () -> Unit,
 	onPlayPause: () -> Unit,
 	onSeek: (Float) -> Unit,
 	onSeekFinished: () -> Unit,
@@ -90,6 +96,17 @@ internal fun MemoPlayerCard(
 				style = CupertinoTheme.typography.monoDigits,
 				color = colors.secondaryLabel,
 			)
+		}
+		Row(
+			modifier = Modifier
+				.fillMaxWidth()
+				.horizontalScroll(rememberScrollState()),
+			horizontalArrangement = Arrangement.spacedBy(8.dp),
+		) {
+			AddBookmarkChip(onClick = onAddBookmark)
+			markers.forEach { marker ->
+				MarkerChip(time = marker, onClick = { onSeekToMarker(marker) })
+			}
 		}
 		Row(
 			modifier = Modifier
@@ -195,6 +212,53 @@ private fun SkipButton(
 			text = SKIP_AMOUNT.inWholeSeconds.toString(),
 			style = CupertinoTheme.typography.caption2.copy(fontWeight = FontWeight.SemiBold),
 			color = colors.label,
+		)
+	}
+}
+
+@Composable
+private fun AddBookmarkChip(
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+) {
+	val colors = CupertinoTheme.colors
+
+	Box(
+		modifier = modifier
+			.testTag("player_add_bookmark")
+			.pressable(onClick = onClick)
+			.background(color = colors.fill, shape = CircleShape)
+			.padding(horizontal = 10.dp, vertical = 6.dp),
+		contentAlignment = Alignment.Center,
+	) {
+		CupertinoText(
+			text = "+ " + stringResource(R.string.action_add_marker),
+			style = CupertinoTheme.typography.caption.copy(fontWeight = FontWeight.SemiBold),
+			color = colors.accent,
+		)
+	}
+}
+
+@Composable
+private fun MarkerChip(
+	time: Duration,
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+) {
+	val colors = CupertinoTheme.colors
+
+	Box(
+		modifier = modifier
+			.testTag("player_marker")
+			.pressable(onClick = onClick)
+			.background(color = colors.fill, shape = CircleShape)
+			.padding(horizontal = 10.dp, vertical = 6.dp),
+		contentAlignment = Alignment.Center,
+	) {
+		CupertinoText(
+			text = time.asClockString(),
+			style = CupertinoTheme.typography.caption.copy(fontWeight = FontWeight.SemiBold),
+			color = colors.accent,
 		)
 	}
 }

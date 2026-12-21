@@ -2,6 +2,7 @@ package com.eva.feature_ios.settings
 
 import androidx.lifecycle.viewModelScope
 import com.eva.datastore.domain.enums.AppThemeMode
+import com.eva.datastore.domain.enums.AudioFileNamingFormat
 import com.eva.datastore.domain.enums.RecordQuality
 import com.eva.datastore.domain.enums.RecordingEncoders
 import com.eva.datastore.domain.enums.RecordingsFolder
@@ -78,6 +79,9 @@ internal class MemoSettingsViewModel @Inject constructor(
 				is MemoSettingsEvent.OnFolderChange ->
 					fileSettingsRepo.onRecordingsFolderChange(event.folder)
 
+				is MemoSettingsEvent.OnNamingFormatChange ->
+					fileSettingsRepo.onFileNameFormatChange(event.format)
+
 				is MemoSettingsEvent.OnFilePrefixChange -> {
 					val prefix = event.prefix.trim()
 					if (prefix.isEmpty()) {
@@ -100,4 +104,5 @@ internal sealed interface MemoSettingsEvent {
 	data class OnAddLocationChange(val enabled: Boolean) : MemoSettingsEvent
 	data class OnFilePrefixChange(val prefix: String) : MemoSettingsEvent
 	data class OnFolderChange(val folder: RecordingsFolder) : MemoSettingsEvent
+	data class OnNamingFormatChange(val format: AudioFileNamingFormat) : MemoSettingsEvent
 }
