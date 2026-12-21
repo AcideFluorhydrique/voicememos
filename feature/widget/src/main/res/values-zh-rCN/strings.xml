@@ -30,6 +30,4 @@
     <string name="widget_recorder_description">点一下就开始录音</string>
     <string name="widget_recordings_title">录音</string>
     <string name="widget_no_recordings">没有录音</string>
-    <string name="widget_recordings_preview_duration" translatable="false"></string>
-    <string name="widget_recordings_preview_name" translatable="false"></string>
 </resources>
