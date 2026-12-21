@@ -1,3 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_shortcuts_open_last_played_text"></string>
+    <string name="app_shortcuts_open_last_played"></string>
+    <string name="categories_create_success"></string>
+    <string name="save_edit_item_work_title"></string>
+    <string name="recording_top_bar_title"></string>
+    <string name="save_edit_item_work_text"></string>
+    <string name="share_audio_extra_subject"></string>
+    <string name="sharing_bookmarks"></string>
+    <string name="share_intent_choose_title"></string>
+    <string name="app_shortcuts_recordings_text"></string>
+    <string name="categories_updated"></string>
+    <string name="categories_deleted"></string>
+    <string name="app_shortcuts_recordings"></string>
+    <string name="app_name"></string>
 </resources>
