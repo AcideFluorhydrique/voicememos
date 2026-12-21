@@ -750,23 +750,23 @@ def step_notification_buttons():
 
 
 def step_play_seek_speed():
-	# like iOS a memo starts playing as soon as it is opened
+	# like iOS opening a memo does not play it, it is often opened to share or trim it
 	expand(STATE['recorded'])
 	timeline = []
-	for _ in range(8):
+	for _ in range(4):
 		nodes = dump()
 		play = find(nodes, rid='player_play')
 		clocks = [n.text for n in nodes if re.fullmatch(r'-?\d+:\d\d', n.text)
 		          and play is not None and abs(n.center[1] - play.center[1]) < 260]
 		timeline.append(f'{play.desc if play else "?"} {"/".join(clocks)}')
-		if play is not None and play.desc.casefold() == 'pause':
-			break
 		time.sleep(1)
 	print('  player after opening: ' + ', '.join(timeline), flush=True)
-	assert any(t.lower().startswith('pause') for t in timeline), \
-		f'opening the memo did not start it: {timeline}'
+	assert not any(t.lower().startswith('pause') for t in timeline), \
+		f'opening the memo started playing it: {timeline}'
+	# play, pause and play again by hand
+	tap(rid='player_play')
+	wait_for(rid='player_play', desc='Pause')
 	shot('playing')
-	# pause and play again by hand
 	tap(rid='player_play')
 	wait_for(rid='player_play', desc='Play')
 	tap(rid='player_play')
@@ -795,6 +795,14 @@ def step_play_seek_speed():
 	if find(rid='player_play', desc='Pause') is not None:
 		tap(rid='player_play')
 	wait_for(rid='player_play', desc='Play', timeout=30)
+	# opened while another memo plays, the next one used to take over its play state
+	tap(rid='player_play')
+	wait_for(rid='player_play', desc='Pause')
+	expand(SEED_TITLE)
+	time.sleep(2)
+	assert find(rid='player_play', desc='Pause') is None, \
+		'the memo opened while another one played started playing'
+	wait_for(rid='player_play', desc='Play')
 
 
 def step_rename():

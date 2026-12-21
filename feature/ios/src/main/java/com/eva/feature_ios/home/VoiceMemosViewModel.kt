@@ -223,6 +223,9 @@ internal class VoiceMemosViewModel @Inject constructor(
 		_prepareJob = viewModelScope.launch {
 			// the controller is bound once and then reused for every recording
 			player.prepareController(memoId)
+			// a memo still playing hands its play state to the next one, which then played
+			// straight away as well
+			player.pausePlayer()
 
 			val fileModel = fileProvider.getAudioFileFromId(memoId).getOrNull() ?: run {
 				_uiEvents.emit(UIEvents.ShowSnackBar("Cannot open this recording"))
@@ -245,8 +248,8 @@ internal class VoiceMemosViewModel @Inject constructor(
 				if (error is DecoderExistsException) return@onFailure
 				error.printStackTrace()
 			}
-			// iOS starts playing as soon as a memo is opened
-			player.startOrResumePlayer()
+			// opening a memo only gets it ready, as on iOS playing waits for the play button.
+			// A memo is often opened to share or trim it, not to listen to it
 		}
 	}
 
