@@ -1,15 +1,15 @@
-<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="recording_top_bar_title">রেকর্ডিং</string>
-  <string name="share_intent_choose_title">ফাইল শেয়ার করতে একটি অ্যাপ্লিকেশন নির্বাচন করুন</string>
-  <string name="app_shortcuts_open_last_played">শেষ খেলা আইটেম</string>
-  <string name="app_shortcuts_open_last_played_text">শেষ প্লে করা অডিও ফাইল খোলে</string>
-  <string name="app_shortcuts_recordings">রেকর্ডিং</string>
-  <string name="app_shortcuts_recordings_text">অ্যাপের সমস্ত রেকর্ডিং দেখায়</string>
-  <string name="share_audio_extra_subject">রেকর্ড করা অডিও ফাইল শেয়ার করা</string>
-  <string name="categories_create_success">বিভাগ সফলভাবে তৈরি করা হয়েছে</string>
-  <string name="categories_deleted">মুছে ফেলা বিভাগগুলি</string>
-  <string name="sharing_bookmarks">বুকমার্ক শেয়ার করুনা</string>
-  <string name="save_edit_item_work_title">মিডিয়া সংরক্ষণ</string>
-  <string name="save_edit_item_work_text">সম্পাদিত মিডিয়া স্টোরেজে সংরক্ষণ করা হচ্ছে</string>
+    <string name="recording_top_bar_title">রেকর্ডিং</string>
+    <string name="share_intent_choose_title">ফাইল শেয়ার করতে একটি অ্যাপ্লিকেশন নির্বাচন করুন</string>
+    <string name="app_shortcuts_open_last_played">শেষ খেলা আইটেম</string>
+    <string name="app_shortcuts_open_last_played_text">শেষ প্লে করা অডিও ফাইল খোলে</string>
+    <string name="app_shortcuts_recordings">রেকর্ডিং</string>
+    <string name="app_shortcuts_recordings_text">অ্যাপের সমস্ত রেকর্ডিং দেখায়</string>
+    <string name="share_audio_extra_subject">রেকর্ড করা অডিও ফাইল শেয়ার করা</string>
+    <string name="categories_create_success">বিভাগ সফলভাবে তৈরি করা হয়েছে</string>
+    <string name="categories_deleted">মুছে ফেলা বিভাগগুলি</string>
+    <string name="sharing_bookmarks">বুকমার্ক শেয়ার করুনা</string>
+    <string name="save_edit_item_work_title">মিডিয়া সংরক্ষণ</string>
+    <string name="save_edit_item_work_text">সম্পাদিত মিডিয়া স্টোরেজে সংরক্ষণ করা হচ্ছে</string>
 </resources>

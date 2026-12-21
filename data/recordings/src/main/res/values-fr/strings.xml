@@ -11,4 +11,5 @@
     <string name="recordings_remove_favourite_failed">Favoris retirés</string>
     <string name="categories_create_success">Catégorie créée avec succès</string>
     <string name="categories_deleted">Catégories supprimées</string>
+    <string name="categories_updated">Enregistrements déplacés vers la catégorie %s.</string>
 </resources>
