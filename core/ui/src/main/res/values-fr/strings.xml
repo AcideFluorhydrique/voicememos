@@ -29,4 +29,5 @@
     <string name="action_save">Sauvegarder</string>
     <string name="save_edit_item_work_title">Sauvegarde du média</string>
     <string name="save_edit_item_work_text">Sauvegarde du média modifié dans le stockage</string>
+    <string name="categories_updated">Enregistrements déplacés vers la catégorie %s.</string>
 </resources>
