@@ -82,4 +82,9 @@
     <string name="permission_mic_message">Mémo Vocal a besoin du microphone pour pouvoir enregistrer l\'audio.</string>
     <string name="permission_media_title">Accès audio</string>
     <string name="permission_media_message">Mémo Vocal a besoin d\'accéder à vos fichiers audios pour vous montrer vos enregistrements.</string>
+    <string name="action_save_to_files">Sauvegarder comme fichiers</string>
+    <string name="action_add_marker">Ajouter un marque-page</string>
+    <string name="label_markers_count">Marque-pages : %1$d</string>
+    <string name="settings_folder">Sauvegarder dans</string>
+    <string name="settings_folder_footer">Les lecteurs de musique listent ce qui se trouvent dans le dossier Musique (ou Music) les enregistrements sauvegardés dans le dossier Podcast ne sont pas concernés. S\'applique à tous les nouveaux enregistrements.</string>
 </resources>
