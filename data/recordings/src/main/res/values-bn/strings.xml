@@ -9,5 +9,4 @@
     <string name="recording_restore_request_failed">পুনরুদ্ধার ব্যর্থ হয়েছে</string>
     <string name="recording_trash_request_success">রেকর্ডিং ট্র্যাশ</string>
     <string name="recording_trash_request_failed">রেকর্ডিংগুলি ট্র্যাশে সরানো যাচ্ছে না</string>
-    <string name="categories_updated"></string>
 </resources>

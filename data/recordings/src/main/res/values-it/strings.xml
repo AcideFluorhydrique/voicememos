@@ -1,13 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="recording_trash_request_failed"></string>
-    <string name="recordings_add_to_favourite_success"></string>
-    <string name="recording_restore_request_failed"></string>
-    <string name="recordings_remove_favourite_failed"></string>
-    <string name="recording_trash_request_success"></string>
-    <string name="restore_recordings_success"></string>
-    <string name="rename_recording_success"></string>
-    <string name="categories_updated"></string>
-    <string name="recording_delete_request_failed"></string>
-    <string name="recording_delete_request_success"></string>
-</resources>
+    </resources>
