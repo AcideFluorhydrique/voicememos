@@ -1,3 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="recorder_action_pause"></string>
+    <string name="recorder_recording_completed_text_2"></string>
+    <string name="toast_recording_bluetooth"></string>
+    <string name="recorder_notification_text_running"></string>
+    <string name="toast_incoming_call"></string>
+    <string name="recorder_notification_text_paused"></string>
+    <string name="recorder_action_stop"></string>
+    <string name="recorder_action_resume"></string>
+    <string name="bookmarks_saved"></string>
+    <string name="recorder_recording_completed_text"></string>
+    <string name="recorder_recording_completed"></string>
+    <string name="recorder_start_failed"></string>
+    <string name="recorder_action_cancel"></string>
+    <string name="recorder_failed_while_recording"></string>
 </resources>
