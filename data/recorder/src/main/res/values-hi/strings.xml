@@ -12,6 +12,4 @@
     <string name="recorder_action_pause">रोकें</string>
     <string name="recorder_action_resume">शुरू करें</string>
     <string name="recorder_action_stop">बंद करें</string>
-    <string name="recorder_start_failed"></string>
-    <string name="recorder_failed_while_recording"></string>
 </resources>

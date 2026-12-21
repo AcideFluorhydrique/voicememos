@@ -12,6 +12,4 @@
     <string name="recorder_action_pause">বিরতি</string>
     <string name="recorder_action_resume">পুনরায় শুরু করুন</string>
     <string name="recorder_action_stop">বন্ধ করুন</string>
-    <string name="recorder_start_failed"></string>
-    <string name="recorder_failed_while_recording"></string>
 </resources>
