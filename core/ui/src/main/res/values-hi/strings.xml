@@ -1,15 +1,17 @@
-<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="recording_top_bar_title">रिकॉर्डिंग्स</string>
-  <string name="share_intent_choose_title">फ़ाइलें साझा करने के लिए एप्लिकेशन चुनें</string>
-  <string name="app_shortcuts_open_last_played">अंतिम चलाया गया</string>
-  <string name="app_shortcuts_open_last_played_text">अंतिम चलाया गया ऑडियो फ़ाइल खोलता है</string>
-  <string name="app_shortcuts_recordings">रिकॉर्डिंग्स</string>
-  <string name="app_shortcuts_recordings_text">ऐप की सभी रिकॉर्डिंग्स दिखाता है</string>
-  <string name="share_audio_extra_subject">रिकॉर्ड की गई ऑडियो फ़ाइलें साझा करना</string>
-  <string name="categories_create_success">श्रेणी सफलतापूर्वक बनाई गई</string>
-  <string name="categories_deleted">हटाई गई श्रेणियाँ</string>
-  <string name="sharing_bookmarks">बुकमार्क साझा करना</string>
-  <string name="save_edit_item_work_title">मीडिया सहेजा जा रहा है</string>
-  <string name="save_edit_item_work_text">संपादित मीडिया को स्टोरेज में सहेजा जा रहा है</string>
+    <string name="recording_top_bar_title">रिकॉर्डिंग्स</string>
+    <string name="share_intent_choose_title">फ़ाइलें साझा करने के लिए एप्लिकेशन चुनें</string>
+    <string name="app_shortcuts_open_last_played">अंतिम चलाया गया</string>
+    <string name="app_shortcuts_open_last_played_text">अंतिम चलाया गया ऑडियो फ़ाइल खोलता है</string>
+    <string name="app_shortcuts_recordings">रिकॉर्डिंग्स</string>
+    <string name="app_shortcuts_recordings_text">ऐप की सभी रिकॉर्डिंग्स दिखाता है</string>
+    <string name="share_audio_extra_subject">रिकॉर्ड की गई ऑडियो फ़ाइलें साझा करना</string>
+    <string name="categories_create_success">श्रेणी सफलतापूर्वक बनाई गई</string>
+    <string name="categories_deleted">हटाई गई श्रेणियाँ</string>
+    <string name="sharing_bookmarks">बुकमार्क साझा करना</string>
+    <string name="save_edit_item_work_title">मीडिया सहेजा जा रहा है</string>
+    <string name="save_edit_item_work_text">संपादित मीडिया को स्टोरेज में सहेजा जा रहा है</string>
+    <string name="categories_updated"></string>
+    <string name="app_name"></string>
 </resources>
