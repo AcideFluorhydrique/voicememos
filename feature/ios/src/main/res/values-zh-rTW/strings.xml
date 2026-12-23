@@ -76,7 +76,11 @@
   <string name="settings_encoder">格式</string>
   <string name="settings_stereo">立體聲錄音</string>
   <string name="settings_skip_silence">略過靜音</string>
-  <string name="settings_bluetooth_mic">使用藍牙麥克風</string>
+  <string name="settings_microphone">麥克風</string>
+  <string name="settings_microphone_automatic">自動</string>
+  <string name="settings_microphone_phone">手機</string>
+  <string name="settings_microphone_headset">有線或 USB</string>
+  <string name="settings_microphone_bluetooth">藍牙</string>
   <string name="settings_pause_on_call">來電時暫停</string>
   <string name="settings_add_location">加入位置資訊</string>
   <string name="settings_section_recordings">錄音檔</string>

@@ -2,11 +2,15 @@ package com.eva.recorder.data
 
 import android.Manifest
 import android.content.Context
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.MediaRecorder
 import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.content.PermissionChecker
+import androidx.core.content.getSystemService
+import com.eva.datastore.domain.enums.MicrophoneInput
 import com.eva.datastore.domain.repository.RecorderAudioSettingsRepo
 import com.eva.location.domain.repository.LocationProvider
 import com.eva.recorder.data.reader.MediaRecorderAmplitudeReader
@@ -166,6 +170,7 @@ internal class VoiceRecorderImpl(
 		recorder.apply {
 			setOutputFile(_recordingFile)
 			setAudioSource(MediaRecorder.AudioSource.MIC)
+			selectMicrophone(audioSettings.microphone)
 			// recorder format
 			setOutputFormat(format.outputFormat)
 			// formater channel and sampling
@@ -188,6 +193,33 @@ internal class VoiceRecorderImpl(
 			}
 		}
 		recorder.logMetrics()
+	}
+
+	/**
+	 * Only a preference, android falls back to its own choice when the device is unplugged.
+	 * Bluetooth is not chosen here, its microphone comes with the SCO connection the service
+	 * opens.
+	 */
+	private fun MediaRecorder.selectMicrophone(microphone: MicrophoneInput) {
+		val types = when (microphone) {
+			MicrophoneInput.AUTOMATIC, MicrophoneInput.BLUETOOTH -> return
+			MicrophoneInput.PHONE -> listOf(AudioDeviceInfo.TYPE_BUILTIN_MIC)
+			MicrophoneInput.HEADSET -> listOf(
+				AudioDeviceInfo.TYPE_USB_HEADSET,
+				AudioDeviceInfo.TYPE_USB_DEVICE,
+				AudioDeviceInfo.TYPE_WIRED_HEADSET,
+			)
+		}
+		val inputs = context.getSystemService<AudioManager>()
+			?.getDevices(AudioManager.GET_DEVICES_INPUTS)
+			.orEmpty()
+		val device = types.firstNotNullOfOrNull { type -> inputs.find { it.type == type } }
+		if (device == null) {
+			Log.w(TAG, "NO $microphone MICROPHONE CONNECTED, ANDROID PICKS ONE")
+			return
+		}
+		val isSet = setPreferredDevice(device)
+		Log.i(TAG, "MICROPHONE $microphone PREFERRED, TYPE:${device.type} ACCEPTED:$isSet")
 	}
 
 	/**

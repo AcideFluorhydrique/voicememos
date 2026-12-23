@@ -10,8 +10,18 @@ message RecorderSettingsProto {
   bool pauseDuringCalls = 3;
   bool skipSilences = 5;
   bool isStereoMode = 6;
+  // up to 1.0.4 the only choice of a microphone, still read when microphone was never set
   bool useBluetoothMic = 7;
   bool allowLocationInfoIfAvailable = 8;
+  MicrophoneInputProto microphone = 9;
+}
+
+enum MicrophoneInputProto{
+  MICROPHONE_NOT_SET = 0;
+  MICROPHONE_AUTOMATIC = 1;
+  MICROPHONE_PHONE = 2;
+  MICROPHONE_HEADSET = 3;
+  MICROPHONE_BLUETOOTH = 4;
 }
 
 enum RecorderQualityProto{

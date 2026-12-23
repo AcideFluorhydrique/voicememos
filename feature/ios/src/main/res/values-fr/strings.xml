@@ -70,7 +70,11 @@
     <string name="settings_encoder">Format</string>
     <string name="settings_stereo">Enregistrement stéréo</string>
     <string name="settings_skip_silence">Enlever les silences</string>
-    <string name="settings_bluetooth_mic">Utiliser le micro en bluetooth</string>
+    <string name="settings_microphone">Microphone</string>
+    <string name="settings_microphone_automatic">Automatique</string>
+    <string name="settings_microphone_phone">Téléphone</string>
+    <string name="settings_microphone_headset">Filaire ou USB</string>
+    <string name="settings_microphone_bluetooth">Bluetooth</string>
     <string name="settings_pause_on_call">Mette en pause en cas d\'appel entrant</string>
     <string name="settings_add_location">Ajouter le nom du lieu</string>
     <string name="settings_section_recordings">Enregistrements</string>

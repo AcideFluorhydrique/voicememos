@@ -32,6 +32,7 @@ import com.eva.cupertino.components.CupertinoTextButton
 import com.eva.cupertino.theme.CupertinoTheme
 import com.eva.datastore.domain.enums.AppThemeMode
 import com.eva.datastore.domain.enums.AudioFileNamingFormat
+import com.eva.datastore.domain.enums.MicrophoneInput
 import com.eva.datastore.domain.enums.RecordQuality
 import com.eva.datastore.domain.enums.RecordingEncoders
 import com.eva.datastore.domain.enums.RecordingsFolder
@@ -53,6 +54,7 @@ internal fun MemoSettingsScreen(
 	val colors = CupertinoTheme.colors
 
 	var showEncoderSheet by rememberSaveable { mutableStateOf(false) }
+	var showMicrophoneSheet by rememberSaveable { mutableStateOf(false) }
 	var showPrefixDialog by rememberSaveable { mutableStateOf(false) }
 	var showFolderSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -120,6 +122,13 @@ internal fun MemoSettingsScreen(
 					)
 					CupertinoSeparator()
 					CupertinoRow(
+						title = stringResource(R.string.settings_microphone),
+						detail = microphoneLabel(audioSettings.microphone),
+						showChevron = true,
+						onClick = { showMicrophoneSheet = true },
+					)
+					CupertinoSeparator()
+					CupertinoRow(
 						title = stringResource(R.string.settings_stereo),
 						trailing = {
 							CupertinoSwitch(
@@ -141,19 +150,6 @@ internal fun MemoSettingsScreen(
 									onEvent(MemoSettingsEvent.OnSkipSilenceChange(enabled))
 								},
 								modifier = Modifier.testTag("switch_skip_silence"),
-							)
-						},
-					)
-					CupertinoSeparator()
-					CupertinoRow(
-						title = stringResource(R.string.settings_bluetooth_mic),
-						trailing = {
-							CupertinoSwitch(
-								checked = audioSettings.useBluetoothMic,
-								onCheckedChange = { enabled ->
-									onEvent(MemoSettingsEvent.OnBluetoothMicChange(enabled))
-								},
-								modifier = Modifier.testTag("switch_bluetooth_mic"),
 							)
 						},
 					)
@@ -252,6 +248,21 @@ internal fun MemoSettingsScreen(
 		)
 	}
 
+	if (showMicrophoneSheet) {
+		CupertinoActionSheet(
+			title = stringResource(R.string.settings_microphone),
+			onDismissRequest = { showMicrophoneSheet = false },
+			cancelText = stringResource(R.string.action_cancel),
+			actions = MicrophoneInput.entries.map { microphone ->
+				CupertinoDialogAction(
+					text = microphoneLabel(microphone),
+					isPreferred = microphone == audioSettings.microphone,
+					onClick = { onEvent(MemoSettingsEvent.OnMicrophoneChange(microphone)) },
+				)
+			},
+		)
+	}
+
 	if (showFolderSheet) {
 		CupertinoActionSheet(
 			title = stringResource(R.string.settings_folder),
@@ -282,6 +293,16 @@ private fun themeModeLabel(mode: AppThemeMode): String = stringResource(
 		AppThemeMode.SYSTEM -> R.string.settings_theme_system
 		AppThemeMode.LIGHT -> R.string.settings_theme_light
 		AppThemeMode.DARK -> R.string.settings_theme_dark
+	}
+)
+
+@Composable
+private fun microphoneLabel(microphone: MicrophoneInput): String = stringResource(
+	when (microphone) {
+		MicrophoneInput.AUTOMATIC -> R.string.settings_microphone_automatic
+		MicrophoneInput.PHONE -> R.string.settings_microphone_phone
+		MicrophoneInput.HEADSET -> R.string.settings_microphone_headset
+		MicrophoneInput.BLUETOOTH -> R.string.settings_microphone_bluetooth
 	}
 )
 

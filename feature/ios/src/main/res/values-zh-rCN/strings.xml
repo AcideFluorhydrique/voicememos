@@ -76,7 +76,11 @@
   <string name="settings_encoder">格式</string>
   <string name="settings_stereo">立体声录音</string>
   <string name="settings_skip_silence">跳过静音</string>
-  <string name="settings_bluetooth_mic">使用蓝牙麦克风</string>
+  <string name="settings_microphone">麦克风</string>
+  <string name="settings_microphone_automatic">自动</string>
+  <string name="settings_microphone_phone">手机</string>
+  <string name="settings_microphone_headset">有线或 USB</string>
+  <string name="settings_microphone_bluetooth">蓝牙</string>
   <string name="settings_pause_on_call">来电时暂停</string>
   <string name="settings_add_location">加入位置资讯</string>
   <string name="settings_section_recordings">录音文件</string>

@@ -1,12 +1,14 @@
 package com.eva.datastore.data.mappers
 
 import com.eva.datastore.domain.enums.AudioFileNamingFormat
+import com.eva.datastore.domain.enums.MicrophoneInput
 import com.eva.datastore.domain.enums.RecordQuality
 import com.eva.datastore.domain.enums.RecordingEncoders
 import com.eva.datastore.domain.enums.RecordingsFolder
 import com.eva.datastore.domain.models.RecorderAudioSettings
 import com.eva.datastore.domain.models.RecorderFileSettings
 import com.eva.datastore.proto.FileSettingsProto
+import com.eva.datastore.proto.MicrophoneInputProto
 import com.eva.datastore.proto.NamingFormatProto
 import com.eva.datastore.proto.RecorderEncodingFormatsProto
 import com.eva.datastore.proto.RecorderQualityProto
@@ -19,9 +21,19 @@ internal fun RecorderSettingsProto.toDomain(): RecorderAudioSettings = RecorderA
 	pauseRecordingOnCall = pauseDuringCalls,
 	enableStereo = isStereoMode,
 	skipSilences = skipSilences,
-	useBluetoothMic = useBluetoothMic,
+	microphone = microphoneInput,
 	addLocationInfoInRecording = allowLocationInfoIfAvailable,
 )
+
+/**The microphone chosen, or what the bluetooth switch of older versions was left at*/
+private val RecorderSettingsProto.microphoneInput: MicrophoneInput
+	get() = when (microphone) {
+		MicrophoneInputProto.MICROPHONE_AUTOMATIC -> MicrophoneInput.AUTOMATIC
+		MicrophoneInputProto.MICROPHONE_PHONE -> MicrophoneInput.PHONE
+		MicrophoneInputProto.MICROPHONE_HEADSET -> MicrophoneInput.HEADSET
+		MicrophoneInputProto.MICROPHONE_BLUETOOTH -> MicrophoneInput.BLUETOOTH
+		else -> if (useBluetoothMic) MicrophoneInput.BLUETOOTH else MicrophoneInput.AUTOMATIC
+	}
 
 internal fun FileSettingsProto.toDomain(): RecorderFileSettings = RecorderFileSettings(
 	name = prefix,

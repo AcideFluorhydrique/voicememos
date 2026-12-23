@@ -1047,8 +1047,8 @@ def step_settings_appearance():
 def step_settings_switches():
 	open_settings()
 	for tag in ('switch_stereo', 'switch_skip_silence', 'switch_pause_on_call',
-	            'switch_add_location', 'switch_bluetooth_mic'):
-		scroll_to('Use Bluetooth Microphone' if tag == 'switch_bluetooth_mic' else 'Format')
+	            'switch_add_location'):
+		scroll_to('Format')
 		node = wait_for(rid=tag)
 		before = node.checked
 		tap_node(node)
@@ -1060,6 +1060,39 @@ def step_settings_switches():
 		assert wait_for(rid=tag).checked == before, f'{tag} did not change back'
 	shot('settings-switches')
 	settings_back()
+
+
+def step_settings_microphone():
+	"""Each microphone can be chosen, and one that is not connected still records."""
+	def choose(label):
+		open_settings()
+		scroll_to('Microphone')
+		tap(text='Microphone')
+		wait_for(text='Cancel')
+		tap_lowest(label)
+		wait_for(text='Cancel', gone=True)
+		wait_for(text=label)
+		shot('microphone-' + re.sub(r'\W+', '-', label.lower()))
+		settings_back()
+
+	try:
+		for label in ('Phone', 'Wired or USB', 'Bluetooth'):
+			choose(label)
+			before = recordings()
+			start_recording()
+			time.sleep(3)
+			tap(text='Done')
+			name = wait_new_recording(before)
+			print(f'  {label}: {name}', flush=True)
+	finally:
+		go_home()
+		# automatic is the first of the choices, the appearance has one of that name too
+		open_settings()
+		scroll_to('Microphone')
+		tap(text='Microphone')
+		wait_for(text='Cancel')
+		tap_lowest('Automatic')
+		settings_back()
 
 
 def step_settings_file_name():
@@ -1578,6 +1611,7 @@ STEPS = [
 	step_recently_deleted,
 	step_settings_appearance,
 	step_settings_switches,
+	step_settings_microphone,
 	step_settings_file_name,
 	step_settings_folder,
 	step_every_format,

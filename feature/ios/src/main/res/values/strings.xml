@@ -76,7 +76,11 @@
   <string name="settings_encoder">Format</string>
   <string name="settings_stereo">Stereo Recording</string>
   <string name="settings_skip_silence">Skip Silence</string>
-  <string name="settings_bluetooth_mic">Use Bluetooth Microphone</string>
+  <string name="settings_microphone">Microphone</string>
+  <string name="settings_microphone_automatic">Automatic</string>
+  <string name="settings_microphone_phone">Phone</string>
+  <string name="settings_microphone_headset">Wired or USB</string>
+  <string name="settings_microphone_bluetooth">Bluetooth</string>
   <string name="settings_pause_on_call">Pause on Incoming Call</string>
   <string name="settings_add_location">Add Location Name</string>
   <string name="settings_section_recordings">Recordings</string>

@@ -1,5 +1,6 @@
 package com.eva.datastore.domain.repository
 
+import com.eva.datastore.domain.enums.MicrophoneInput
 import com.eva.datastore.domain.enums.RecordQuality
 import com.eva.datastore.domain.enums.RecordingEncoders
 import com.eva.datastore.domain.models.RecorderAudioSettings
@@ -19,7 +20,7 @@ interface RecorderAudioSettingsRepo {
 
 	suspend fun onSkipSilencesChange(skipAllowed: Boolean)
 
-	suspend fun onUseBluetoothMicEnabled(isAllowed: Boolean)
+	suspend fun onMicrophoneChange(microphone: MicrophoneInput)
 
 	suspend fun onPauseRecorderOnCallEnabled(isEnabled: Boolean)
 

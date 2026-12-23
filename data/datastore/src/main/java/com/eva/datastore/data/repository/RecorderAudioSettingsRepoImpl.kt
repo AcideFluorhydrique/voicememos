@@ -3,6 +3,7 @@ package com.eva.datastore.data.repository
 import androidx.datastore.core.DataStore
 import com.eva.datastore.data.mappers.toDomain
 import com.eva.datastore.data.mappers.toProto
+import com.eva.datastore.domain.enums.MicrophoneInput
 import com.eva.datastore.domain.enums.RecordQuality
 import com.eva.datastore.domain.enums.RecordingEncoders
 import com.eva.datastore.domain.models.RecorderAudioSettings
@@ -58,10 +59,10 @@ internal class RecorderAudioSettingsRepoImpl(
 		}
 	}
 
-	override suspend fun onUseBluetoothMicEnabled(isAllowed: Boolean) {
+	override suspend fun onMicrophoneChange(microphone: MicrophoneInput) {
 		datastore.updateData { settings ->
 			settings.toBuilder()
-				.setUseBluetoothMic(isAllowed)
+				.setMicrophone(microphone.toProto)
 				.build()
 		}
 	}

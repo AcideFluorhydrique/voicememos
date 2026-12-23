@@ -3,6 +3,7 @@ package com.eva.feature_ios.settings
 import androidx.lifecycle.viewModelScope
 import com.eva.datastore.domain.enums.AppThemeMode
 import com.eva.datastore.domain.enums.AudioFileNamingFormat
+import com.eva.datastore.domain.enums.MicrophoneInput
 import com.eva.datastore.domain.enums.RecordQuality
 import com.eva.datastore.domain.enums.RecordingEncoders
 import com.eva.datastore.domain.enums.RecordingsFolder
@@ -67,8 +68,8 @@ internal class MemoSettingsViewModel @Inject constructor(
 				is MemoSettingsEvent.OnSkipSilenceChange ->
 					audioSettingsRepo.onSkipSilencesChange(event.enabled)
 
-				is MemoSettingsEvent.OnBluetoothMicChange ->
-					audioSettingsRepo.onUseBluetoothMicEnabled(event.enabled)
+				is MemoSettingsEvent.OnMicrophoneChange ->
+					audioSettingsRepo.onMicrophoneChange(event.microphone)
 
 				is MemoSettingsEvent.OnPauseOnCallChange ->
 					audioSettingsRepo.onPauseRecorderOnCallEnabled(event.enabled)
@@ -99,7 +100,7 @@ internal sealed interface MemoSettingsEvent {
 	data class OnEncoderChange(val encoder: RecordingEncoders) : MemoSettingsEvent
 	data class OnStereoChange(val enabled: Boolean) : MemoSettingsEvent
 	data class OnSkipSilenceChange(val enabled: Boolean) : MemoSettingsEvent
-	data class OnBluetoothMicChange(val enabled: Boolean) : MemoSettingsEvent
+	data class OnMicrophoneChange(val microphone: MicrophoneInput) : MemoSettingsEvent
 	data class OnPauseOnCallChange(val enabled: Boolean) : MemoSettingsEvent
 	data class OnAddLocationChange(val enabled: Boolean) : MemoSettingsEvent
 	data class OnFilePrefixChange(val prefix: String) : MemoSettingsEvent

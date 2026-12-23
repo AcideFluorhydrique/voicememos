@@ -1,9 +1,11 @@
 package com.eva.datastore.data.mappers
 
 import com.eva.datastore.domain.enums.AudioFileNamingFormat
+import com.eva.datastore.domain.enums.MicrophoneInput
 import com.eva.datastore.domain.enums.RecordQuality
 import com.eva.datastore.domain.enums.RecordingEncoders
 import com.eva.datastore.domain.enums.RecordingsFolder
+import com.eva.datastore.proto.MicrophoneInputProto
 import com.eva.datastore.proto.NamingFormatProto
 import com.eva.datastore.proto.RecorderEncodingFormatsProto
 import com.eva.datastore.proto.RecorderQualityProto
@@ -28,6 +30,14 @@ internal val RecordingEncoders.toProto: RecorderEncodingFormatsProto
 		RecordingEncoders.AMR_WB -> RecorderEncodingFormatsProto.ENCODER_AMR_WB
 		RecordingEncoders.ACC -> RecorderEncodingFormatsProto.ENCODER_ACC
 		RecordingEncoders.OPTUS -> RecorderEncodingFormatsProto.ENCODER_OPTUS
+	}
+
+internal val MicrophoneInput.toProto: MicrophoneInputProto
+	get() = when (this) {
+		MicrophoneInput.AUTOMATIC -> MicrophoneInputProto.MICROPHONE_AUTOMATIC
+		MicrophoneInput.PHONE -> MicrophoneInputProto.MICROPHONE_PHONE
+		MicrophoneInput.HEADSET -> MicrophoneInputProto.MICROPHONE_HEADSET
+		MicrophoneInput.BLUETOOTH -> MicrophoneInputProto.MICROPHONE_BLUETOOTH
 	}
 
 internal val RecordingsFolder.toProto: RecordingsFolderProto

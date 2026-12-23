@@ -1,5 +1,6 @@
 package com.eva.use_case.usecases
 
+import com.eva.datastore.domain.enums.MicrophoneInput
 import com.eva.datastore.domain.repository.RecorderAudioSettingsRepo
 import com.eva.interactions.domain.BluetoothScoConnect
 import com.eva.interactions.domain.enums.BtSCOChannelState
@@ -26,7 +27,7 @@ class BluetoothScoUseCase @Inject constructor(
 
 
 	suspend fun startConnectionIfAllowed() {
-		val isPermitted = settings.audioSettings().useBluetoothMic
+		val isPermitted = settings.audioSettings().microphone == MicrophoneInput.BLUETOOTH
 		if (isPermitted) {
 			bluetoothScoConnect.beginScoConnection()
 			_isScoAdded.update { true }
