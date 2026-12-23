@@ -10,4 +10,8 @@
     <string name="bookmarks_saved">Marques-page ajoutés</string>
     <string name="recorder_start_failed">L\'enregistrement n\'a pas pu démarrer, ce format n\'es tpas disponible sur cet appareil.</string>
     <string name="recorder_failed_while_recording">L\'enregistrement s\'est arrêté, l\'appareil ne pouvait pas continuer à enregistrer.</string>
+    <string name="recorder_action_pause">Pause</string>
+    <string name="recorder_action_resume">Reprendre</string>
+    <string name="recorder_action_stop">Stop</string>
+    <string name="recorder_action_cancel">Annuler</string>
 </resources>
