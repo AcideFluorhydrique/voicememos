@@ -1,3 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    </resources>
+    <string name="app_name">Promemoria Vocali</string>
+    <string name="recording_top_bar_title">Registrazioni</string>
+</resources>
