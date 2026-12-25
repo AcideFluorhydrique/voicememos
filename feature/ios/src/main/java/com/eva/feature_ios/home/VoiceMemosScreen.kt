@@ -2,6 +2,7 @@ package com.eva.feature_ios.home
 
 import android.Manifest
 import android.os.Build
+import android.os.Process
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -132,6 +134,18 @@ internal fun VoiceMemosScreen(
 
 	LaunchedEffect(mediaPermission.isGranted) {
 		if (mediaPermission.isGranted) onEvent(MemoScreenEvent.LoadRecordings)
+	}
+
+	// a recording ends with the process it runs in. Opened again after the app was killed the
+	// sheet came back with the saved state, at zero and over the list that has the recovered
+	// recording. A rotation keeps the process, the sheet stays then
+	var savedInProcess by rememberSaveable { mutableIntStateOf(Process.myPid()) }
+	LaunchedEffect(Unit) {
+		if (savedInProcess != Process.myPid()) {
+			savedInProcess = Process.myPid()
+			showRecorderSheet = false
+			showDiscardAlert = false
+		}
 	}
 
 	// the sheet follows the recorder, it closes on its own once a recording is saved

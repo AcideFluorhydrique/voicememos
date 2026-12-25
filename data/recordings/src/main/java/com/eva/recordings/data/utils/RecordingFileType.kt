@@ -22,7 +22,7 @@ internal object RecordingFileType {
 		return when {
 			text.startsWith("ftyp", startIndex = 4) -> "audio/mp4"
 			text.startsWith("#!AMR-WB\n") -> "audio/amr-wb"
-			text.startsWith("#!AMR\n") -> "audio/3gpp"
+			text.startsWith("#!AMR\n") -> "audio/amr"
 			text.startsWith("OggS") -> "audio/ogg"
 			else -> null
 		}
