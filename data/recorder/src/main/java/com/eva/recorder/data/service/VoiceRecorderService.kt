@@ -183,7 +183,8 @@ internal class VoiceRecorderService : LifecycleService() {
 			if (state != RecorderState.RECORDING && state != RecorderState.PAUSED) return@onEach
 			Log.e(LOGGER_TAG, "RECORDER FAILED WHILE RECORDING :$what")
 			showSaveRecordingErrorMessage(getString(R.string.recorder_failed_while_recording))
-			onCancelRecording()
+			// what was recorded until then is saved if the recorder can still close the file
+			onStopRecording()
 		}.launchIn(lifecycleScope)
 	}
 

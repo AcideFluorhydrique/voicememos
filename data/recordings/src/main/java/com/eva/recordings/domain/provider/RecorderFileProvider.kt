@@ -26,4 +26,12 @@ interface RecorderFileProvider {
 	 */
 	suspend fun deleteCreatedFile(file: File): Boolean
 
+	/**
+	 * Saves the recordings an earlier run of the app left behind, killed while recording or
+	 * unable to save. Files this run of the app created are never touched, one of them may
+	 * be recording right now.
+	 * @return how many recordings were saved
+	 */
+	suspend fun recoverInterruptedRecordings(): Int
+
 }

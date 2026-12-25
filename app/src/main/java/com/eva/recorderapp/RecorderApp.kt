@@ -13,6 +13,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.eva.interactions.domain.AppShortcutFacade
 import com.eva.utils.NotificationConstants
+import com.eva.worker.RecoverRecordingsWorker
 import com.eva.worker.RemoveTrashRecordingWorker
 import com.eva.worker.UpdateRecordingPathWorker
 import dagger.hilt.android.HiltAndroidApp
@@ -51,6 +52,8 @@ class RecorderApp : Application(), Configuration.Provider {
 		RemoveTrashRecordingWorker.startRepeatWorker(applicationContext)
 		// update path worker
 		UpdateRecordingPathWorker.startWorker(applicationContext)
+		// save a recording the app was killed in
+		RecoverRecordingsWorker.startWorker(applicationContext)
 	}
 
 

@@ -43,6 +43,9 @@ jobs:
       - name: Run visualizer unit tests
         run: ./gradlew :data:visualizer:testDebugUnitTest --stacktrace
 
+      - name: Run recordings unit tests
+        run: ./gradlew :data:recordings:testDebugUnitTest --stacktrace
+
       - name: Upload the debug APK
         uses: actions/upload-artifact@v4
         with:

@@ -1442,6 +1442,39 @@ def step_killed_in_background():
 	wait_memo(STATE['recorded'])
 
 
+def step_killed_while_recording():
+	"""A recording the app dies in, in every format, is there again after the next start."""
+	problems = []
+	for label in ('AAC', 'AMR narrow band', 'AMR wide band', 'Opus'):
+		if label == 'Opus' and API < 30:
+			continue
+		try:
+			set_format(label)
+			before = recordings()
+			start_recording()
+			time.sleep(6)
+			home()
+			# a crash of the process, no lifecycle callback runs. A release build cannot be
+			# killed through run-as, the emulator images give a root shell instead
+			pid = sh(f'pidof {PKG}').strip()
+			sh(f'su 0 kill -9 {pid}')
+			time.sleep(1)
+			assert sh(f'pidof {PKG}').strip() != pid, 'the app was not killed'
+			launch()
+			name = wait_new_recording(before, timeout=40)
+			duration = recordings()[name][1]
+			print(f'  {label}: {name}, {duration} ms', flush=True)
+			assert duration > 3000, f'only {duration} ms of about 6 s came back'
+			time.sleep(3)
+			assert len(recordings()) == len(before) + 1, 'recovered more than once'
+			wait_memo(title_of(name))
+		except Exception as e:
+			problems.append(f'{label}: {e}')
+			go_home()
+	set_format('AAC')
+	assert not problems, '; '.join(problems)
+
+
 def step_deep_links():
 	sh(f'am start -W -a android.intent.action.VIEW -d app://voicememos/recordings {PKG}')
 	wait_for(rid='record_button')
@@ -1557,6 +1590,7 @@ STEPS = [
 	step_chinese_interface,
 	step_large_font,
 	step_killed_in_background,
+	step_killed_while_recording,
 	step_deep_links,
 	step_microphone_refused,
 	step_media_access_refused,

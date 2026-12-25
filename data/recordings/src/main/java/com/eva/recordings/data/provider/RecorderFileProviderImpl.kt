@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -13,6 +14,7 @@ import com.eva.database.dao.RecordingsMetadataDao
 import com.eva.database.entity.RecordingsMetaDataEntity
 import com.eva.datastore.domain.enums.AudioFileNamingFormat
 import com.eva.datastore.domain.repository.RecorderFileSettingsRepo
+import com.eva.recordings.data.utils.RecordingFileType
 import com.eva.recordings.data.wrapper.RecordingsConstants
 import com.eva.recordings.domain.exceptions.MediastoreOperationException
 import com.eva.recordings.domain.provider.RecorderFileProvider
@@ -23,12 +25,16 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.format
 import kotlinx.datetime.toKotlinLocalDateTime
 import java.io.File
 import java.io.IOException
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 private const val LOGGER_TAG = "RECORDER_FILE_PROVIDE"
 
@@ -38,21 +44,40 @@ internal class RecorderFileProviderImpl(
 	private val settings: RecorderFileSettingsRepo,
 ) : RecorderFileProvider {
 
+	// not the cache, android empties that when space runs low, and not the plain files folder,
+	// it would go to the cloud backup
 	private val _tempRecordingDir by lazy {
-		File(context.cacheDir, "temp_recordings")
+		File(context.noBackupFilesDir, "temp_recordings")
 			.apply(File::mkdirs)
 	}
+
+	// where recordings were written up to 1.0.4, what was left there is still picked up
+	private val _oldTempRecordingDir by lazy { File(context.cacheDir, "temp_recordings") }
+
+	// the files being recorded or saved right now, any other temp file is a leftover
+	private val _filesInUse = mutableSetOf<File>()
+	private val _filesLock = Mutex()
 
 	override suspend fun createFileForRecording(extension: String?): File {
 		return withContext(Dispatchers.IO) {
 			val ext = extension.takeIf { it?.startsWith(".") ?: false } ?: ".tmp"
-			val file = File.createTempFile("some_recordings", ext, _tempRecordingDir)
+			val file = _filesLock.withLock {
+				File.createTempFile("some_recordings", ext, _tempRecordingDir)
+					.also(_filesInUse::add)
+			}
 			Log.d(LOGGER_TAG, "FILE CREATED FOR RECORDING NAME: ${file.name}")
 			file
 		}
 	}
 
-	override suspend fun transferFileDataToStorage(file: File, mimeType: String): Result<Long> {
+	override suspend fun transferFileDataToStorage(file: File, mimeType: String): Result<Long> =
+		transferFileDataToStorage(file, mimeType, LocalDateTime.now())
+
+	private suspend fun transferFileDataToStorage(
+		file: File,
+		mimeType: String,
+		recordedAt: LocalDateTime,
+	): Result<Long> {
 		return withContext(Dispatchers.IO) {
 			try {
 				// file don't exist
@@ -61,7 +86,7 @@ internal class RecorderFileProviderImpl(
 					return@withContext Result.failure(Exception("File missing exception"))
 				}
 				// content uri cannot be created
-				val contentUri = createContentUriAndCopy(file, mimeType)
+				val contentUri = createContentUriAndCopy(file, mimeType, recordedAt)
 					?: return@withContext Result.failure(MediastoreOperationException())
 
 				val uriId = ContentUris.parseId(contentUri)
@@ -90,7 +115,8 @@ internal class RecorderFileProviderImpl(
 			try {
 				// ensure the file exits  and starts with the tempPrefix
 				if (!file.exists()) return@withContext false
-				if (file.parentFile != _tempRecordingDir) return@withContext false
+				if (file.parentFile != _tempRecordingDir && file.parentFile != _oldTempRecordingDir)
+					return@withContext false
 				val result = file.delete()
 				Log.d(LOGGER_TAG, "TEMP FILE DELETED : $result")
 				result
@@ -100,12 +126,57 @@ internal class RecorderFileProviderImpl(
 		}
 	}
 
-	private suspend fun createContentUriAndCopy(file: File, mimeType: String): Uri? {
+	override suspend fun recoverInterruptedRecordings(): Int = withContext(Dispatchers.IO) {
+		val leftovers = _filesLock.withLock {
+			listOf(_tempRecordingDir, _oldTempRecordingDir)
+				.flatMap { dir -> dir.listFiles()?.toList().orEmpty() }
+				.filter { file -> file.isFile && file !in _filesInUse }
+		}
+		leftovers.sortedBy(File::lastModified).count { file ->
+			val lastWritten = file.lastModified()
+			val mimeType = RecordingFileType.mimeTypeOf(file)
+			if (mimeType != null && isPlayable(file)) {
+				val recordedAt = LocalDateTime
+					.ofInstant(Instant.ofEpochMilli(lastWritten), ZoneId.systemDefault())
+				val result = transferFileDataToStorage(file, mimeType, recordedAt)
+				Log.i(LOGGER_TAG, "RECOVERED ${file.name} :${result.isSuccess}")
+				return@count result.isSuccess
+			}
+			// kept for some days, what cannot be read now may be once the media server is
+			// done with it, an empty one never will
+			val isExpired = System.currentTimeMillis() - lastWritten > UNREADABLE_KEPT_FOR_MILLIS
+			Log.w(LOGGER_TAG, "CANNOT READ ${file.name} SIZE:${file.length()} EXPIRED:$isExpired")
+			if (file.length() == 0L || isExpired) file.delete()
+			false
+		}
+	}
+
+	private fun isPlayable(file: File): Boolean = try {
+		MediaMetadataRetriever().use { retriever ->
+			file.inputStream().use { stream -> retriever.setDataSource(stream.fd) }
+			val duration = retriever
+				.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+				?.toLongOrNull() ?: 0L
+			duration > 0L
+		}
+	} catch (e: Exception) {
+		Log.w(LOGGER_TAG, "NO READABLE AUDIO IN ${file.name}", e)
+		false
+	}
+
+	private suspend fun createContentUriAndCopy(
+		file: File,
+		mimeType: String,
+		recordedAt: LocalDateTime,
+	): Uri? {
 		return withContext(Dispatchers.IO) {
-			val contentUri = createUriForRecording(mimeType) ?: return@withContext null
+			val contentUri = createUriForRecording(mimeType, recordedAt) ?: return@withContext null
 			Log.d(LOGGER_TAG, "CONTENT URI CREATED")
 			try {
-				context.contentResolver.openOutputStream(contentUri, "w")?.use { outStream ->
+				// without a stream nothing is copied, the temp file must not be deleted then
+				val stream = context.contentResolver.openOutputStream(contentUri, "w")
+					?: throw IOException("Cannot write to $contentUri")
+				stream.use { outStream ->
 					file.inputStream().use { inStream -> inStream.copyTo(outStream) }
 				}
 				Log.d(LOGGER_TAG, "CONTENT COPIED")
@@ -127,12 +198,12 @@ internal class RecorderFileProviderImpl(
 		}
 	}
 
-	private suspend fun createUriForRecording(mimeType: String): Uri? {
+	private suspend fun createUriForRecording(mimeType: String, recordedAt: LocalDateTime): Uri? {
 		val fileSettings = settings.fileSettings()
 
 		val namingStrategy = when (fileSettings.format) {
 			AudioFileNamingFormat.DATE_TIME -> {
-				LocalDateTime.now().toKotlinLocalDateTime()
+				recordedAt.toKotlinLocalDateTime()
 					.format(LocalTimeFormats.RECORDING_RECORD_TIME_FORMAT)
 					.trim()
 			}
@@ -205,6 +276,8 @@ internal class RecorderFileProviderImpl(
 	}
 
 	internal companion object {
+		private const val UNREADABLE_KEPT_FOR_MILLIS = 7 * 24 * 60 * 60 * 1000L
+
 		/**
 		 * The number after the highest "name-NNN" in [existingNames], 1 when there is none.
 		 * A gap left by a deleted recording is not filled again.

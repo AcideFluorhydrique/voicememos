@@ -26,7 +26,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -341,16 +340,15 @@ internal class VoiceRecorderImpl(
 	}
 
 	override fun releaseResources() {
-		// delete the recording file if its exits
+		// nobody asked to discard this recording, the service is going away under it. It is
+		// closed properly if the recorder still can, and its file stays, the next start of
+		// the app saves it
 		try {
-			val file = _recordingFile ?: return
-			// run blocking as we want to run this blocking code in the IO thread.
-			runBlocking {
-				withContext(NonCancellable) {
-					Log.d(TAG, "CLEARING THE FILE AS RECORDER CLEAR METHOD IS CALLED")
-					fileProvider.deleteCreatedFile(file)
-				}
-			}
+			if (_recordingFile == null) return
+			Log.w(TAG, "RELEASED WHILE RECORDING, THE FILE IS LEFT TO BE RECOVERED")
+			_recorder?.stop()
+		} catch (e: RuntimeException) {
+			Log.w(TAG, "RECORDER COULD NOT STOP ON RELEASE", e)
 		} finally {
 			//set recording file to null
 			_recordingFile = null
