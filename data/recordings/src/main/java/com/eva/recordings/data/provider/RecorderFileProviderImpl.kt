@@ -12,13 +12,12 @@ import android.util.Log
 import androidx.core.os.bundleOf
 import com.eva.database.dao.RecordingsMetadataDao
 import com.eva.database.entity.RecordingsMetaDataEntity
-import com.eva.datastore.domain.enums.AudioFileNamingFormat
 import com.eva.datastore.domain.repository.RecorderFileSettingsRepo
 import com.eva.recordings.data.utils.RecordingFileType
 import com.eva.recordings.data.wrapper.RecordingsConstants
 import com.eva.recordings.domain.exceptions.MediastoreOperationException
 import com.eva.recordings.domain.provider.RecorderFileProvider
-import com.eva.utils.LocalTimeFormats
+import com.eva.recordings.domain.utils.RecordingFileNames
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -28,8 +27,6 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.format
-import kotlinx.datetime.toKotlinLocalDateTime
 import java.io.File
 import java.io.IOException
 import java.time.Instant
@@ -201,32 +198,17 @@ internal class RecorderFileProviderImpl(
 	private suspend fun createUriForRecording(mimeType: String, recordedAt: LocalDateTime): Uri? {
 		val fileSettings = settings.fileSettings()
 
-		val namingStrategy = when (fileSettings.format) {
-			AudioFileNamingFormat.DATE_TIME -> {
-				recordedAt.toKotlinLocalDateTime()
-					.format(LocalTimeFormats.RECORDING_RECORD_TIME_FORMAT)
-					.trim()
-			}
-
-			AudioFileNamingFormat.COUNT -> {
-				val relativePath = RecordingsConstants.recordingsPath(fileSettings.folder)
-				val next = nextCounterValue(existingNames(relativePath), fileSettings.name)
-				next.toString().padStart(3, '0')
-			}
-		}
-
-		// file name
-		val fileName = buildString {
-			append(fileSettings.name)
-			append("-")
-			append(namingStrategy)
-		}
+		val relativePath = RecordingsConstants.recordingsPath(fileSettings.folder)
+		val fileName = RecordingFileNames.next(
+			name = fileSettings.name,
+			format = fileSettings.format,
+			stampFirst = fileSettings.stampFirst,
+			recordedAt = recordedAt,
+			existingNames = { existingNames(relativePath) },
+		)
 		// metadata
 		val metaData = ContentValues().apply {
-			put(
-				MediaStore.Audio.AudioColumns.RELATIVE_PATH,
-				RecordingsConstants.recordingsPath(fileSettings.folder)
-			)
+			put(MediaStore.Audio.AudioColumns.RELATIVE_PATH, relativePath)
 			put(MediaStore.Audio.AudioColumns.DISPLAY_NAME, fileName)
 			put(MediaStore.Audio.AudioColumns.MIME_TYPE, mimeType)
 			put(MediaStore.Audio.AudioColumns.IS_PENDING, 1)
@@ -277,17 +259,5 @@ internal class RecorderFileProviderImpl(
 
 	internal companion object {
 		private const val UNREADABLE_KEPT_FOR_MILLIS = 7 * 24 * 60 * 60 * 1000L
-
-		/**
-		 * The number after the highest "name-NNN" in [existingNames], 1 when there is none.
-		 * A gap left by a deleted recording is not filled again.
-		 */
-		fun nextCounterValue(existingNames: List<String>, name: String): Int {
-			val pattern = Regex("^${Regex.escape(name)}-(\\d+)\\.[^.]+$")
-			val highest = existingNames
-				.mapNotNull { pattern.matchEntire(it)?.groupValues?.get(1)?.toIntOrNull() }
-				.maxOrNull() ?: 0
-			return highest + 1
-		}
 	}
 }

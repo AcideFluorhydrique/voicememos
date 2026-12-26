@@ -85,7 +85,8 @@
   <string name="settings_add_location">Add Location Name</string>
   <string name="settings_section_recordings">Recordings</string>
   <string name="settings_file_prefix">Recording Name</string>
-  <string name="settings_number_recordings">Number Recordings</string>
+  <string name="settings_name_format">Name Format</string>
+  <string name="settings_stamp_first">Date or Number First</string>
   <string name="settings_folder">Save In</string>
   <string name="settings_folder_footer">Music players list what is in Music, recordings saved in Podcasts stay out of them. Applies to new recordings.</string>
   <string name="settings_section_about">About</string>

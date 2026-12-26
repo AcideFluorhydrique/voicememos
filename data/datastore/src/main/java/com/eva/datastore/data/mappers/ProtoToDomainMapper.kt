@@ -41,6 +41,7 @@ internal fun FileSettingsProto.toDomain(): RecorderFileSettings = RecorderFileSe
 	allowExternalRead = allowExternalRead,
 	exportItemPrefix = exportedItemPrefix,
 	folder = folder.toDomain,
+	stampFirst = stampFirst,
 )
 
 internal val RecordingsFolderProto.toDomain: RecordingsFolder
@@ -60,6 +61,8 @@ internal val RecorderQualityProto.toDomain: RecordQuality
 internal val NamingFormatProto.toDomain: AudioFileNamingFormat
 	get() = when (this) {
 		NamingFormatProto.FORMAT_VIA_DATE -> AudioFileNamingFormat.DATE_TIME
+		NamingFormatProto.FORMAT_VIA_ISO_DATE -> AudioFileNamingFormat.ISO_DATE
+		NamingFormatProto.FORMAT_VIA_COMPACT_DATE -> AudioFileNamingFormat.COMPACT_DATE
 		NamingFormatProto.FORMAT_VIA_COUNT -> AudioFileNamingFormat.COUNT
 		NamingFormatProto.UNRECOGNIZED -> AudioFileNamingFormat.DATE_TIME
 	}

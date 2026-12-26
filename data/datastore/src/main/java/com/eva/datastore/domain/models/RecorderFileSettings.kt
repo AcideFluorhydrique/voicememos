@@ -9,6 +9,7 @@ data class RecorderFileSettings(
 	val format: AudioFileNamingFormat = AudioFileNamingFormat.DATE_TIME,
 	val allowExternalRead: Boolean = false,
 	val folder: RecordingsFolder = RecordingsFolder.MUSIC,
+	val stampFirst: Boolean = false,
 ) {
 	companion object {
 		const val NORMAL_FILE_PREFIX = "Voice"

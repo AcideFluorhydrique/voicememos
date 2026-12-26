@@ -42,6 +42,14 @@ internal class RecorderFileSettingsRepoImpl(
 		}
 	}
 
+	override suspend fun onStampFirstChange(isFirst: Boolean) {
+		dataStore.updateData { settings ->
+			settings.toBuilder()
+				.setStampFirst(isFirst)
+				.build()
+		}
+	}
+
 	override suspend fun onAllowExternalFileRead(isAllowed: Boolean) {
 		dataStore.updateData { settings ->
 			settings.toBuilder()

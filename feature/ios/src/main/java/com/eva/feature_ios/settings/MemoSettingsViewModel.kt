@@ -83,6 +83,9 @@ internal class MemoSettingsViewModel @Inject constructor(
 				is MemoSettingsEvent.OnNamingFormatChange ->
 					fileSettingsRepo.onFileNameFormatChange(event.format)
 
+				is MemoSettingsEvent.OnStampFirstChange ->
+					fileSettingsRepo.onStampFirstChange(event.enabled)
+
 				is MemoSettingsEvent.OnFilePrefixChange -> {
 					val prefix = event.prefix.trim()
 					if (prefix.isEmpty()) {
@@ -105,5 +108,6 @@ internal sealed interface MemoSettingsEvent {
 	data class OnAddLocationChange(val enabled: Boolean) : MemoSettingsEvent
 	data class OnFilePrefixChange(val prefix: String) : MemoSettingsEvent
 	data class OnFolderChange(val folder: RecordingsFolder) : MemoSettingsEvent
+	data class OnStampFirstChange(val enabled: Boolean) : MemoSettingsEvent
 	data class OnNamingFormatChange(val format: AudioFileNamingFormat) : MemoSettingsEvent
 }

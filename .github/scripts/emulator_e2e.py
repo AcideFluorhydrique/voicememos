@@ -1115,6 +1115,64 @@ def step_settings_file_name():
 	assert name.startswith('E2E'), f'the recording is called {name}'
 
 
+def step_settings_name_format():
+	"""Recordings dated the ISO way, numbered within the day, with the date after or before."""
+	def choose(example):
+		open_settings()
+		scroll_to('Name Format')
+		tap(text='Name Format')
+		wait_for(text='Cancel')
+		shot('name-format-sheet')
+		tap_lowest(example)
+		wait_for(text='Cancel', gone=True)
+		wait_for(text=example)
+		settings_back()
+
+	def stamp_first(wanted):
+		open_settings()
+		scroll_to('Date or Number First')
+		if wait_for(rid='switch_stamp_first').checked != wanted:
+			tap(rid='switch_stamp_first')
+			assert wait_for(rid='switch_stamp_first').checked == wanted, 'the switch did not change'
+		settings_back()
+
+	def record():
+		before = recordings()
+		start_recording()
+		time.sleep(3)
+		tap(text='Done')
+		title = title_of(wait_new_recording(before))
+		wait_memo(title)
+		print(f'  {title}', flush=True)
+		return title
+
+	iso, compact = sh('date +%Y-%m-%d').strip(), sh('date +%Y%m%d').strip()
+	try:
+		choose(f'{iso}_01')
+		first = re.fullmatch(rf'(.+)-{iso}_(\d\d)', record())
+		assert first, 'no ISO date in the name'
+		second = record()
+		assert second == f'{first[1]}-{iso}_{int(first[2]) + 1:02}', f'{second} after {first[0]}'
+		stamp_first(True)
+		third = record()
+		assert third == f'{iso}_{int(first[2]) + 2:02}-{first[1]}', f'{third} after {second}'
+		stamp_first(False)
+		choose(f'{compact}_01')
+		assert re.fullmatch(rf'.+-{compact}_\d\d', record()), 'no compact date in the name'
+	finally:
+		go_home()
+		stamp_first(False)
+		# the default shows the time of day, which may turn while the sheet is open
+		open_settings()
+		scroll_to('Name Format')
+		tap(text='Name Format')
+		wait_for(text='Cancel')
+		time.sleep(2)
+		month = sh('date +%b').strip()
+		tap_node(max(find_all(contains=f' {month} '), key=lambda n: n.y1))
+		settings_back()
+
+
 def audio_in(relative):
 	"""What media store holds under relative, as {display name: (is music, duration in ms)}"""
 	where = f"relative_path LIKE '{relative}%'"
@@ -1613,6 +1671,7 @@ STEPS = [
 	step_settings_switches,
 	step_settings_microphone,
 	step_settings_file_name,
+	step_settings_name_format,
 	step_settings_folder,
 	step_every_format,
 	step_rotation,

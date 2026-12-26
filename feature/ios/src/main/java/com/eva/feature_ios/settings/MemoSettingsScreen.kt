@@ -40,6 +40,8 @@ import com.eva.datastore.domain.models.RecorderAudioSettings
 import com.eva.datastore.domain.models.RecorderFileSettings
 import com.eva.feature_ios.R
 import com.eva.feature_ios.home.composables.RenameMemoDialog
+import com.eva.recordings.domain.utils.RecordingFileNames
+import java.time.LocalDateTime
 
 @Composable
 internal fun MemoSettingsScreen(
@@ -56,6 +58,7 @@ internal fun MemoSettingsScreen(
 	var showEncoderSheet by rememberSaveable { mutableStateOf(false) }
 	var showMicrophoneSheet by rememberSaveable { mutableStateOf(false) }
 	var showPrefixDialog by rememberSaveable { mutableStateOf(false) }
+	var showNamingFormatSheet by rememberSaveable { mutableStateOf(false) }
 	var showFolderSheet by rememberSaveable { mutableStateOf(false) }
 
 	Column(
@@ -195,19 +198,21 @@ internal fun MemoSettingsScreen(
 					)
 					CupertinoSeparator()
 					CupertinoRow(
-						title = stringResource(R.string.settings_number_recordings),
+						title = stringResource(R.string.settings_name_format),
+						detail = namingFormatExample(fileSettings.format),
+						showChevron = true,
+						onClick = { showNamingFormatSheet = true },
+					)
+					CupertinoSeparator()
+					CupertinoRow(
+						title = stringResource(R.string.settings_stamp_first),
 						trailing = {
 							CupertinoSwitch(
-								checked = fileSettings.format == AudioFileNamingFormat.COUNT,
+								checked = fileSettings.stampFirst,
 								onCheckedChange = { enabled ->
-									onEvent(
-										MemoSettingsEvent.OnNamingFormatChange(
-											if (enabled) AudioFileNamingFormat.COUNT
-											else AudioFileNamingFormat.DATE_TIME
-										)
-									)
+									onEvent(MemoSettingsEvent.OnStampFirstChange(enabled))
 								},
-								modifier = Modifier.testTag("switch_number_recordings"),
+								modifier = Modifier.testTag("switch_stamp_first"),
 							)
 						},
 					)
@@ -263,6 +268,21 @@ internal fun MemoSettingsScreen(
 		)
 	}
 
+	if (showNamingFormatSheet) {
+		CupertinoActionSheet(
+			title = stringResource(R.string.settings_name_format),
+			onDismissRequest = { showNamingFormatSheet = false },
+			cancelText = stringResource(R.string.action_cancel),
+			actions = AudioFileNamingFormat.entries.map { format ->
+				CupertinoDialogAction(
+					text = namingFormatExample(format),
+					isPreferred = format == fileSettings.format,
+					onClick = { onEvent(MemoSettingsEvent.OnNamingFormatChange(format)) },
+				)
+			},
+		)
+	}
+
 	if (showFolderSheet) {
 		CupertinoActionSheet(
 			title = stringResource(R.string.settings_folder),
@@ -305,6 +325,10 @@ private fun microphoneLabel(microphone: MicrophoneInput): String = stringResourc
 		MicrophoneInput.BLUETOOTH -> R.string.settings_microphone_bluetooth
 	}
 )
+
+/**A format is shown as what it makes of today, that needs no translation*/
+private fun namingFormatExample(format: AudioFileNamingFormat): String =
+	RecordingFileNames.stamp(format, LocalDateTime.now())
 
 /**The folder's own name, the one a file manager shows, it is not translated*/
 private fun folderLabel(folder: RecordingsFolder): String = when (folder) {

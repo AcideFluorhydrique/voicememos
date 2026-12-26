@@ -17,6 +17,8 @@ interface RecorderFileSettingsRepo {
 
 	suspend fun onFileNameFormatChange(format: AudioFileNamingFormat)
 
+	suspend fun onStampFirstChange(isFirst: Boolean)
+
 	suspend fun onAllowExternalFileRead(isAllowed: Boolean)
 
 	suspend fun onRecordingsFolderChange(folder: RecordingsFolder)

@@ -10,6 +10,8 @@ message  FileSettingsProto{
   bool allowExternalRead = 3;
   string exportedItemPrefix = 4;
   RecordingsFolderProto folder = 5;
+  // the date or number goes before the name
+  bool stampFirst = 6;
 }
 
 enum RecordingsFolderProto{
@@ -20,4 +22,6 @@ enum RecordingsFolderProto{
 enum NamingFormatProto{
   FORMAT_VIA_DATE = 0;
   FORMAT_VIA_COUNT = 1;
+  FORMAT_VIA_ISO_DATE = 2;
+  FORMAT_VIA_COMPACT_DATE = 3;
 }

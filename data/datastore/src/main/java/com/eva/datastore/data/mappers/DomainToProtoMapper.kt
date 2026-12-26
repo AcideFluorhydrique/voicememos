@@ -21,6 +21,8 @@ internal val RecordQuality.toProto: RecorderQualityProto
 internal val AudioFileNamingFormat.toProto: NamingFormatProto
 	get() = when (this) {
 		AudioFileNamingFormat.DATE_TIME -> NamingFormatProto.FORMAT_VIA_DATE
+		AudioFileNamingFormat.ISO_DATE -> NamingFormatProto.FORMAT_VIA_ISO_DATE
+		AudioFileNamingFormat.COMPACT_DATE -> NamingFormatProto.FORMAT_VIA_COMPACT_DATE
 		AudioFileNamingFormat.COUNT -> NamingFormatProto.FORMAT_VIA_COUNT
 	}
 
