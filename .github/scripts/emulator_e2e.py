@@ -1629,6 +1629,44 @@ def reboot():
 		U2 = _connect_u2()
 
 
+def cut_off_recording():
+	"""End the app and the media server at once, nothing is left to finish the file."""
+	if API > 29:
+		reboot()
+		return
+	# the android 10 emulator does not come back from a restart
+	home()
+	pids = sh('pidof mediaserver').split() + sh(f'pidof {PKG}').split()
+	assert len(pids) >= 2, f'the media server or the app is not running: {pids}'
+	sh(f'su 0 kill -9 {" ".join(pids)}')
+	time.sleep(8)
+
+
+def step_long_recording_left_behind():
+	"""An hour long recording the app died in is saved after the next start, in fair time."""
+	before = recordings()
+	start_recording()
+	time.sleep(8)
+	home()
+	sh(f'su 0 kill -9 {sh(f"pidof {PKG}").strip()}')
+	time.sleep(2)
+	temp = sh(f'su 0 find /data/data/{PKG}/no_backup/temp_recordings -type f').split()
+	assert len(temp) == 1, f'expected one unfinished recording, found {temp}'
+	# the same few seconds over and over, doubled each time, appended so the file stays the app's
+	for _ in range(9):
+		sh(f'su 0 cp {temp[0]} /data/local/tmp/part')
+		sh(f"su 0 sh -c 'cat /data/local/tmp/part >> {temp[0]}'")
+	sh('su 0 rm /data/local/tmp/part')
+	started = time.time()
+	launch()
+	name = wait_new_recording(before, timeout=150)
+	took = time.time() - started
+	duration = recordings()[name][1]
+	print(f'  {name}, {duration / 60000:.0f} min saved in {took:.0f}s', flush=True)
+	assert duration > 40 * 60 * 1000, f'only {duration} ms came back'
+	wait_memo(title_of(name), timeout=30)
+
+
 def step_restarted_while_recording():
 	"""A phone restarted during a recording, in every format, has it after the next start (issue #30).
 
@@ -1642,7 +1680,7 @@ def step_restarted_while_recording():
 			before = recordings()
 			start_recording()
 			time.sleep(10)
-			reboot()
+			cut_off_recording()
 			launch()
 			name = wait_new_recording(before, timeout=60)
 			duration = recordings()[name][1]
@@ -1777,6 +1815,7 @@ STEPS = [
 	step_killed_in_background,
 	step_killed_while_recording,
 	step_swiped_away_while_recording,
+	step_long_recording_left_behind,
 	step_deep_links,
 	step_microphone_refused,
 	step_media_access_refused,
