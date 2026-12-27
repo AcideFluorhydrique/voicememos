@@ -97,3 +97,6 @@ internal fun FloatArray.smoothen(smoothness: Float = .7f): FloatArray {
 	}
 	return this
 }
+
+/**Fills up with zeros to [length], an array that is long enough stays as it is*/
+internal fun FloatArray.padEnd(length: Int): FloatArray = if (length > size) copyOf(length) else this

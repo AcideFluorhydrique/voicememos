@@ -63,6 +63,11 @@ internal class MediaCodecPCMDataDecoder(
 
 	private val _totalTimeInMs = AtomicLong(0L)
 	private val _isCleaningUp = AtomicBoolean(false)
+
+	/**How many points the whole track gives, going by its duration*/
+	val expectedPoints: Int
+		get() = (_totalTimeInMs.load() / seekDurationMillis).toInt()
+
 	private val _failureReported = AtomicBoolean(false)
 
 	override fun onInputBufferAvailable(codec: MediaCodec, index: Int) {
@@ -116,8 +121,7 @@ internal class MediaCodecPCMDataDecoder(
 			// Advance only after the sample is queued. Some extractors report
 			// that they advanced while still exposing the same sample; the
 			// signature above turns that into end of stream.
-			val hasNextSample = extractor.advance()
-			Log.d(PROCESSING_TAG, "INPUT BUFFER hasNextSample=$hasNextSample")
+			extractor.advance()
 		} catch (e: MediaCodec.CodecException) {
 			Log.e(PROCESSING_TAG, "MEDIA CODEC EXCEPTION ${e.diagnosticInfo} ${e.errorCode} ", e)
 			reportFailure(e)

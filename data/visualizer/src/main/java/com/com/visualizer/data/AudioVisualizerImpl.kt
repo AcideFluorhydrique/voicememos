@@ -45,13 +45,23 @@ internal class AudioVisualizerImpl(
 	private val _lock = Mutex()
 
 	private val _isReady = MutableStateFlow(VisualizerState.NOT_STARTED)
-	private val _visualization = MutableStateFlow(floatArrayOf())
+	private val _visualization = MutableStateFlow(DecodedPoints())
+
+	/**
+	 * @param expected how many points the whole recording gives, 0 once all are decoded
+	 */
+	private class DecodedPoints(val points: FloatArray = floatArrayOf(), val expected: Int = 0)
 
 	override val visualizerState: StateFlow<VisualizerState>
 		get() = _isReady
 
 	override val normalizedVisualization: Flow<FloatArray>
-		get() = _visualization.map { array -> array.normalize().smoothen(.4f) }
+		// a waveform is drawn over the full width, whatever its number of points. The part not
+		// decoded yet is kept empty, every new batch squeezed what was drawn already otherwise
+		get() = _visualization
+			.map { decoded ->
+				decoded.points.normalize().smoothen(.4f).padEnd(decoded.expected)
+			}
 			.flowOn(Dispatchers.Default)
 			.catch { err -> Log.d(TAG, "SOME ERROR", err) }
 
@@ -86,9 +96,11 @@ internal class AudioVisualizerImpl(
 
 			Log.i(TAG, "MEDIA CODEC DECODER CREATED")
 
-			decoder.setOnBufferDecode(::updateVisuals)
+			decoder.setOnBufferDecode { points -> updateVisuals(points, decoder.expectedPoints) }
 			decoder.setOnComplete {
 				Log.d(TAG, "DECODER JOB IS DONE RELEASING THE HANDLER")
+				// the duration is only close to what was decoded, no gap is left at the end
+				_visualization.update { decoded -> DecodedPoints(decoded.points) }
 				releaseDecoder()
 				if (handler != null) threadHandler.stopThread(handler)
 			}
@@ -111,9 +123,9 @@ internal class AudioVisualizerImpl(
 		}
 	}
 
-	private fun updateVisuals(array: FloatArray) {
+	private fun updateVisuals(array: FloatArray, expected: Int) {
 		_isReady.update { VisualizerState.RUNNING }
-		_visualization.update { it + array }
+		_visualization.update { decoded -> DecodedPoints(decoded.points + array, expected) }
 	}
 
 	private fun releaseDecoder() {
@@ -131,7 +143,7 @@ internal class AudioVisualizerImpl(
 		// release the objects
 		releaseDecoder()
 		// reset values
-		_visualization.update { floatArrayOf() }
+		_visualization.update { DecodedPoints() }
 	}
 
 }
