@@ -1753,10 +1753,10 @@ def step_microphone_refused():
 
 
 def allow_microphone():
-	"""What the switch in the settings does. The command alone leaves the app op refused that
-	android 10 keeps next to the permission, a recording then does not start."""
+	"""The grant alone leaves the app op refused that android 10 keeps for the uid next to the
+	permission, a recording then does not start."""
 	sh(f'pm grant {PKG} android.permission.RECORD_AUDIO')
-	sh(f'appops set {PKG} RECORD_AUDIO allow')
+	sh(f'appops set --uid {PKG} RECORD_AUDIO allow')
 
 
 def refuse_microphone():
@@ -1818,11 +1818,20 @@ def step_microphone_refused_for_good():
 		tap_in_dialog('Microphone Access', 'Open Settings')
 		wait_for(package='com.android.settings', text='Permissions')
 		shot('microphone-blocked-settings')
-	finally:
-		sh(f'pm clear-permission-flags {PKG} {permission} user-set user-fixed')
+		if API == 29:
+			# allowed by hand, the settings also give back the app op a command leaves refused
+			tap(text='Permissions', package='com.android.settings')
+			tap(text='Microphone')
+			tap(rid='allow_radio_button')
+			shot('microphone-allowed-settings')
+		else:
+			sh(f'pm clear-permission-flags {PKG} {permission} user-set user-fixed')
+			sh(f'pm grant {PKG} {permission}')
+	except Exception:
 		allow_microphone()
+		raise
 	# allowed there, the first tap back in the app records
-	back()
+	launch()
 	wait_for(rid='record_button', timeout=20)
 	start_recording()
 	time.sleep(3)
