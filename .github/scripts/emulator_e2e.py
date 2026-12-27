@@ -375,10 +375,16 @@ def allow_system_dialog(timeout=8):
 	return False
 
 
-def deny_system_dialog(timeout=8):
+def deny_system_dialog(timeout=8, for_good=False):
 	deadline = time.time() + timeout
 	while time.time() < deadline:
-		for node in dump():
+		nodes = dump()
+		# android 10 shows it next to the plain refusal, which it takes any number of times
+		never_again = find(nodes, rid='permission_deny_and_dont_ask_again_button')
+		if for_good and never_again is not None:
+			tap_node(never_again)
+			return True
+		for node in nodes:
 			if node.package == PKG:
 				continue
 			if (rid_matches(node, 'permission_deny_button')
@@ -690,7 +696,8 @@ def step_record_discard():
 	tap(desc='Pause')
 	wait_for(text='Paused')
 	wait_widget_data((2, lambda seconds: seconds >= 1))
-	tap(text='Cancel')
+	# not the one of the notification, that pops up over the top of the screen
+	tap_lowest('Cancel')
 	wait_for(text='Discard Recording?')
 	shot('discard-alert')
 	tap_in_dialog('Discard Recording?', 'Discard')
@@ -1742,7 +1749,14 @@ def step_microphone_refused():
 		refuse_microphone()
 	finally:
 		# refused for good by a failed try, no step after this one could record
-		sh(f'pm grant {PKG} android.permission.RECORD_AUDIO')
+		allow_microphone()
+
+
+def allow_microphone():
+	"""What the switch in the settings does. The command alone leaves the app op refused that
+	android 10 keeps next to the permission, a recording then does not start."""
+	sh(f'pm grant {PKG} android.permission.RECORD_AUDIO')
+	sh(f'appops set {PKG} RECORD_AUDIO allow')
 
 
 def refuse_microphone():
@@ -1766,9 +1780,9 @@ def refuse_microphone():
 	# its focus back, so give it a moment and tap again if the question did not come
 	time.sleep(2)
 	for _ in range(3):
-		tap(text='Cancel')
-		# the question can take a moment on a busy emulator, a second tap that comes too early
-		# lands on it or beside it and closes it or the recorder
+		# the notification pops up over the top of the screen for some seconds, its own Cancel
+		# discards without asking
+		tap_lowest('Cancel')
 		try:
 			wait_for(text='Discard Recording?', timeout=6)
 			break
@@ -1790,7 +1804,7 @@ def step_microphone_refused_for_good():
 		refusals = 0
 		while True:
 			tap(rid='record_button', timeout=30)
-			if not deny_system_dialog(timeout=5):
+			if not deny_system_dialog(timeout=5, for_good=True):
 				break
 			refusals += 1
 			assert refusals < 4, 'android never stops asking for the microphone'
@@ -1808,7 +1822,7 @@ def step_microphone_refused_for_good():
 		shot('microphone-blocked-settings')
 	finally:
 		sh(f'pm clear-permission-flags {PKG} {permission} user-set user-fixed')
-		sh(f'pm grant {PKG} {permission}')
+		allow_microphone()
 	# allowed there, the first tap back in the app records
 	back()
 	wait_for(rid='record_button', timeout=20)
