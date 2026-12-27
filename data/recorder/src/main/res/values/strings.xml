@@ -3,7 +3,6 @@
   <string name="recorder_action_pause">Pause</string>
   <string name="recorder_action_resume">Resume</string>
   <string name="recorder_action_stop">Stop</string>
-  <string name="recorder_action_cancel">Cancel</string>
   <string name="recorder_notification_text_running">Recorder is running</string>
   <string name="recorder_notification_text_paused">Recorder Paused</string>
   <string name="recorder_recording_completed">Recording Completed</string>

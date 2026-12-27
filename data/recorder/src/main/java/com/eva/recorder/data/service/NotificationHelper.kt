@@ -82,16 +82,6 @@ internal class NotificationHelper(private val context: Context) {
 		)
 	}
 
-	private val cancelRecorderPendingIntent: PendingIntent by lazy {
-		buildServicePendingIntent(
-			context = context,
-			requestCodes = IntentRequestCodes.CANCEL_VOICE_RECORDER,
-			intent = recorderServiceIntent.apply {
-				action = RecorderAction.CancelRecorderAction.action
-			},
-		)
-	}
-
 	private val pauseRecorderPendingIntent: PendingIntent by lazy {
 		buildServicePendingIntent(
 			context = context,
@@ -136,11 +126,13 @@ internal class NotificationHelper(private val context: Context) {
 	 * The time counts on its own in the view, the notification is only posted again when the
 	 * recording is paused or resumed. Posting it every second grew it with the length of the
 	 * recording, and a tap on a button that met an update was lost or opened the app.
+	 *
+	 * It has no button to discard the recording. The notification pops up over the screen when
+	 * a recording starts, one tap there lost it for good, the recorder screen asks first.
 	 */
 	private fun recorderView(): RemoteViews =
 		RemoteViews(context.packageName, R.layout.recorder_remote_view_layout).apply {
 			setOnClickPendingIntent(R.id.stop_button, stopRecorderPendingIntent)
-			setOnClickPendingIntent(R.id.cancel_button, cancelRecorderPendingIntent)
 			setOnClickPendingIntent(R.id.resume_button, resumeRecorderPendingIntent)
 			setOnClickPendingIntent(R.id.pause_button, pauseRecorderPendingIntent)
 

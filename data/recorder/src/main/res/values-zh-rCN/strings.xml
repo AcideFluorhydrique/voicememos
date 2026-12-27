@@ -5,7 +5,6 @@
   <string name="recorder_action_pause">暂停</string>
   <string name="recorder_action_resume">继续</string>
   <string name="recorder_action_stop">停止</string>
-  <string name="recorder_action_cancel">取消</string>
   <string name="recorder_notification_text_running">正在录音</string>
   <string name="recorder_notification_text_paused">录音已暂停</string>
   <string name="recorder_recording_completed">录音完成</string>
