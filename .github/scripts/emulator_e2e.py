@@ -1783,10 +1783,21 @@ def step_microphone_refused_for_good():
 	before = recordings()
 	try:
 		sh(f'pm revoke {PKG} {permission}')
-		sh(f'pm set-permission-flags {PKG} {permission} user-set user-fixed')
+		# android 10 and 11 have no command for the flags, so it is refused by hand everywhere
+		sh(f'pm clear-permission-flags {PKG} {permission} user-set user-fixed')
 		time.sleep(1)
 		launch()
-		tap(rid='record_button', timeout=30)
+		refusals = 0
+		while True:
+			tap(rid='record_button', timeout=30)
+			if not deny_system_dialog(timeout=5):
+				break
+			refusals += 1
+			assert refusals < 4, 'android never stops asking for the microphone'
+			time.sleep(1.5)
+			assert find(text='Microphone Access') is None, 'the message came although android asked'
+		assert refusals, 'android did not ask at all'
+		print(f'  refused for good after {refusals} refusals', flush=True)
 		wait_for(text='Microphone Access')
 		shot('microphone-blocked')
 		tap_in_dialog('Microphone Access', 'Cancel')
