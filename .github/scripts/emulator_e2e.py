@@ -696,8 +696,7 @@ def step_record_discard():
 	tap(desc='Pause')
 	wait_for(text='Paused')
 	wait_widget_data((2, lambda seconds: seconds >= 1))
-	# not the one of the notification, that pops up over the top of the screen
-	tap_lowest('Cancel')
+	tap(text='Cancel')
 	wait_for(text='Discard Recording?')
 	shot('discard-alert')
 	tap_in_dialog('Discard Recording?', 'Discard')
@@ -742,6 +741,7 @@ def step_notification_buttons():
 			raise AssertionError('the recorder notification never showed up')
 		time.sleep(2)
 	shot('notification-running')
+	assert find(rid='cancel_button') is None, 'the notification can discard a recording'
 	# the buttons are images, they carry the app's ids and descriptions
 	tap(rid='pause_button', timeout=10)
 	wait_for(rid='notification_text', contains='paused', timeout=15)
@@ -1780,9 +1780,7 @@ def refuse_microphone():
 	# its focus back, so give it a moment and tap again if the question did not come
 	time.sleep(2)
 	for _ in range(3):
-		# the notification pops up over the top of the screen for some seconds, its own Cancel
-		# discards without asking
-		tap_lowest('Cancel')
+		tap(text='Cancel')
 		try:
 			wait_for(text='Discard Recording?', timeout=6)
 			break

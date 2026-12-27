@@ -61,19 +61,9 @@
       android:layout_width="24dp"
       android:layout_height="24dp"
       android:layout_gravity="center"
-      android:layout_marginEnd="12dp"
       android:background="@drawable/ic_stop"
       android:backgroundTint="@color/notification_button_color"
       android:contentDescription="@string/recorder_action_stop" />
-
-    <Button
-      android:id="@+id/cancel_button"
-      android:layout_width="32dp"
-      android:layout_height="32dp"
-      android:layout_gravity="center"
-      android:background="@drawable/ic_close"
-      android:backgroundTint="@color/notification_button_color"
-      android:contentDescription="@string/recorder_action_cancel" />
 
   </LinearLayout>
 
