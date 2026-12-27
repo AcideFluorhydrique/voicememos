@@ -4,7 +4,6 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
-import android.database.ContentObserver
 import android.database.SQLException
 import android.os.Build
 import android.provider.MediaStore
@@ -14,6 +13,7 @@ import androidx.core.net.toUri
 import androidx.core.os.bundleOf
 import com.eva.datastore.domain.repository.RecorderFileSettingsRepo
 import com.eva.recordings.R
+import com.eva.recordings.data.utils.readOnChange
 import com.eva.recordings.data.wrapper.RecordingsConstants
 import com.eva.recordings.data.wrapper.RecordingsContentResolverWrapper
 import com.eva.recordings.domain.exceptions.InvalidRecordingIdException
@@ -26,16 +26,13 @@ import com.eva.utils.Resource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val LOGGER_TAG = "VOICE_RECORDINGS_PROVIDER"
@@ -46,39 +43,10 @@ internal class VoiceRecordingsProviderImpl(
 ) : RecordingsContentResolverWrapper(context), VoiceRecordingsProvider {
 
 	private fun recordingFlowWithExternalReadEnabled(allowExternalRead: Boolean)
-			: Flow<VoiceRecordingModels> {
-		return callbackFlow {
-
-			launch(Dispatchers.IO) {
-				val recordings = getVoiceRecordings(allowExternalRead)
-				send(recordings)
-			}
-
-			val observer = object : ContentObserver(null) {
-				override fun onChange(selfChange: Boolean) {
-					super.onChange(selfChange)
-					// observer has found some changes launch a new coroutine to update data
-					launch(Dispatchers.IO) {
-						val recordings = getVoiceRecordings(allowExternalRead)
-						send(recordings)
-					}
-				}
-			}
-
-			Log.d(LOGGER_TAG, "ADDED OBSERVER FOR VOICE RECORDINGS")
-			contentResolver.registerContentObserver(
-				RecordingsConstants.AUDIO_VOLUME_URI,
-				true,
-				observer
-			)
-
-			awaitClose {
-				// the launch will get automatically cancelled when closed
-				Log.d(LOGGER_TAG, "CANCEL OBSERVER FOR RECORDINGS")
-				contentResolver.unregisterContentObserver(observer)
-			}
+			: Flow<VoiceRecordingModels> =
+		contentResolver.readOnChange(RecordingsConstants.AUDIO_VOLUME_URI) {
+			getVoiceRecordings(allowExternalRead)
 		}
-	}
 
 	@OptIn(ExperimentalCoroutinesApi::class)
 	override val voiceRecordingsFlow: Flow<VoiceRecordingModels>

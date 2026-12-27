@@ -2,7 +2,6 @@ package com.eva.recordings.data.provider
 
 import android.content.ContentResolver
 import android.content.Context
-import android.database.ContentObserver
 import android.database.SQLException
 import android.os.Build
 import android.provider.MediaStore
@@ -13,6 +12,7 @@ import androidx.core.os.bundleOf
 import com.eva.database.dao.RecordingsMetadataDao
 import com.eva.database.entity.RecordingsMetaDataEntity
 import com.eva.recordings.R
+import com.eva.recordings.data.utils.readOnChange
 import com.eva.recordings.data.wrapper.RecordingsConstants
 import com.eva.recordings.data.wrapper.RecordingsContentResolverWrapper
 import com.eva.recordings.domain.models.RecordedVoiceModel
@@ -21,12 +21,9 @@ import com.eva.recordings.domain.provider.ResourcedTrashRecordingModels
 import com.eva.recordings.domain.provider.TrashRecordingsProvider
 import com.eva.utils.Resource
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -39,35 +36,8 @@ internal class TrashRecordingsProviderImpl(
 ) : RecordingsContentResolverWrapper(context), TrashRecordingsProvider {
 
 	override val trashedRecordingsFlow: Flow<ResourcedTrashRecordingModels>
-		get() = callbackFlow {
-
-			launch(Dispatchers.IO) {
-				// for the first time we need the query the current
-				val recordings = getTrashedVoiceRecordings()
-				send(recordings)
-			}
-
-			val observer = object : ContentObserver(null) {
-				override fun onChange(selfChange: Boolean) {
-					super.onChange(selfChange)
-					launch(Dispatchers.IO) {
-						val recordings = getTrashedVoiceRecordings()
-						send(recordings)
-					}
-				}
-			}
-
-			Log.d(LOGGER_TAG, "ADDED OBSERVER FOR TRASHED ITEMS")
-			contentResolver.registerContentObserver(
-				RecordingsConstants.AUDIO_VOLUME_URI,
-				true,
-				observer
-			)
-
-			awaitClose {
-				Log.d(LOGGER_TAG, "CANCELED OBSERVER FOR TRASH ITEMS")
-				contentResolver.unregisterContentObserver(observer)
-			}
+		get() = contentResolver.readOnChange(RecordingsConstants.AUDIO_VOLUME_URI) {
+			getTrashedVoiceRecordings()
 		}
 
 	override suspend fun getTrashedVoiceRecordings(): ResourcedTrashRecordingModels {
