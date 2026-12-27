@@ -1566,6 +1566,98 @@ def step_killed_while_recording():
 	assert not problems, '; '.join(problems)
 
 
+def step_swiped_away_while_recording():
+	"""Swiped from the recent apps, the recording goes on or is saved, it is never lost (issue #30)."""
+	before = recordings()
+	start_recording()
+	time.sleep(5)
+	home()
+	time.sleep(1)
+	# what a swipe in the recent apps does, the emulator's launcher is too slow to swipe in
+	# android 10 and 11 call it a stack and list the tasks below it, later a root task
+	listing = sh('am stack list')
+	stack = None
+	for line in listing.splitlines():
+		m = re.match(r'\s*(?:Stack|RootTask) id=(\d+)', line)
+		if m:
+			stack = m.group(1)
+		elif f'{PKG}/' in line and 'taskId=' in line:
+			break
+	else:
+		raise AssertionError(f'the task of the app is not listed:\n{listing}')
+	sh(f'am stack remove {stack}')
+	time.sleep(3)
+	assert f'{PKG}/' not in sh('am stack list'), 'the task is still there'
+	print(f'  the process {"goes on" if is_running() else "is gone"} after the swipe', flush=True)
+	launch()
+	wait_for(rid='record_button', timeout=30)
+	time.sleep(2)
+	if find(rid='recording_indicator') is not None:
+		print('  still recording after the swipe', flush=True)
+		tap(rid='record_button', desc='Stop')
+	name = wait_new_recording(before, timeout=40)
+	duration = recordings()[name][1]
+	print(f'  {name}, {duration} ms', flush=True)
+	assert duration > 2500, f'only {duration} ms of about 6 s came back'
+	wait_memo(title_of(name))
+
+
+def reboot():
+	"""Restart android the way the power menu does and wait until it can be used again."""
+	global U2
+	STATE['reboots'] = STATE.get('reboots', 0) + 1
+	# the log does not outlive a restart
+	with open(os.path.join(OUT, f'logcat-before-reboot-{STATE["reboots"]}.txt'), 'w') as f:
+		f.write(adb('logcat', '-d', timeout=120))
+	old = sh('cat /proc/sys/kernel/random/boot_id').strip()
+	sh('svc power reboot')
+	deadline = time.time() + 240
+	while time.time() < deadline:
+		time.sleep(3)
+		try:
+			boot = sh('cat /proc/sys/kernel/random/boot_id', timeout=20).strip()
+			if boot and boot != old and sh('getprop sys.boot_completed', timeout=20).strip() == '1':
+				break
+		except subprocess.TimeoutExpired:
+			pass
+	else:
+		raise AssertionError('android did not come back after the restart')
+	time.sleep(10)
+	sh('wm dismiss-keyguard')
+	ANRS_SEEN[0] = 0
+	if U2 is not None:
+		U2 = _connect_u2()
+
+
+def step_restarted_while_recording():
+	"""A phone restarted during a recording, in every format, has it after the next start (issue #30).
+
+	The media server goes down along with the app here, nothing is left to finish the file."""
+	problems = []
+	for label in ('AAC', 'AMR narrow band', 'AMR wide band', 'Opus'):
+		if label == 'Opus' and API < 30:
+			continue
+		try:
+			set_format(label)
+			before = recordings()
+			start_recording()
+			time.sleep(10)
+			reboot()
+			launch()
+			name = wait_new_recording(before, timeout=60)
+			duration = recordings()[name][1]
+			print(f'  {label}: {name}, {duration} ms', flush=True)
+			assert duration > 4000, f'only {duration} ms of about 10 s came back'
+			wait_memo(title_of(name), timeout=30)
+		except Exception as e:
+			problems.append(f'{label}: {e}')
+			print(f'  {label}: {e}', flush=True)
+			print(app_log(), flush=True)
+			go_home()
+	set_format('AAC')
+	assert not problems, '; '.join(problems)
+
+
 def step_deep_links():
 	sh(f'am start -W -a android.intent.action.VIEW -d app://voicememos/recordings {PKG}')
 	wait_for(rid='record_button')
@@ -1684,9 +1776,12 @@ STEPS = [
 	step_large_font,
 	step_killed_in_background,
 	step_killed_while_recording,
+	step_swiped_away_while_recording,
 	step_deep_links,
 	step_microphone_refused,
 	step_media_access_refused,
+	# last, the emulator starts anew in it
+	step_restarted_while_recording,
 ]
 
 # the steps after these need what they made, a failure there skips the dependants
