@@ -1751,12 +1751,14 @@ def check_crash(where):
 		ANRS_SEEN[0] = len(anrs)
 		raise AssertionError(f'the app stopped responding after {where}: {anrs[-1].strip()}')
 	crash = adb('logcat', '-d', '-b', 'crash')
-	if f'Process: {PKG}' in crash:
+	# a native crash has no Process line, its dump names the process between arrows
+	native = f'>>> {PKG} <<<'
+	if f'Process: {PKG}' in crash or native in crash:
 		with open(os.path.join(OUT, f'crash-{STATE["shots"]:03d}.txt'), 'w') as f:
 			f.write(f'after {where}\n\n{crash}')
 		adb('logcat', '-b', 'crash', '-c')
 		lines = crash.splitlines()
-		start = next((i for i, l in enumerate(lines) if f'Process: {PKG}' in l), 0)
+		start = next((i for i, l in enumerate(lines) if f'Process: {PKG}' in l or native in l), 0)
 		raise AssertionError('crashed:\n' + '\n'.join(lines[max(0, start - 1):start + 12]))
 	nodes = dump()
 	name = foreign_dialog(nodes)
