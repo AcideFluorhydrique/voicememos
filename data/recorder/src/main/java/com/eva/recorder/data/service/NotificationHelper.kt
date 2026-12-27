@@ -70,41 +70,46 @@ internal class NotificationHelper(private val context: Context) {
 			intent = recordingsScreenIntent,
 		)
 
-	private val stopRecorderPendingIntent: PendingIntent
-		get() = buildServicePendingIntent(
+	// made once, making one again cancels the button of the notification that is showing
+	private val stopRecorderPendingIntent: PendingIntent by lazy {
+		buildServicePendingIntent(
 			context = context,
 			requestCodes = IntentRequestCodes.STOP_VOICE_RECORDER,
 			intent = recorderServiceIntent.apply {
 				action = RecorderAction.StopRecorderAction.action
 			},
 		)
+	}
 
-	private val cancelRecorderPendingIntent: PendingIntent
-		get() = buildServicePendingIntent(
+	private val cancelRecorderPendingIntent: PendingIntent by lazy {
+		buildServicePendingIntent(
 			context = context,
 			requestCodes = IntentRequestCodes.CANCEL_VOICE_RECORDER,
 			intent = recorderServiceIntent.apply {
 				action = RecorderAction.CancelRecorderAction.action
 			},
 		)
+	}
 
-	private val pauseRecorderPendingIntent: PendingIntent
-		get() = buildServicePendingIntent(
+	private val pauseRecorderPendingIntent: PendingIntent by lazy {
+		buildServicePendingIntent(
 			context = context,
 			requestCodes = IntentRequestCodes.PAUSE_VOICE_RECORDER,
 			intent = recorderServiceIntent.apply {
 				action = RecorderAction.PauseRecorderAction.action
 			},
 		)
+	}
 
-	private val resumeRecorderPendingIntent: PendingIntent
-		get() = buildServicePendingIntent(
+	private val resumeRecorderPendingIntent: PendingIntent by lazy {
+		buildServicePendingIntent(
 			context = context,
 			requestCodes = IntentRequestCodes.RESUME_VOICE_RECORDER,
 			intent = recorderServiceIntent.apply {
 				action = RecorderAction.ResumeRecorderAction.action
 			},
 		)
+	}
 
 	private fun buildPendingIntentToPlayer(recordingId: Long): PendingIntent {
 		val intent = Intent().apply {
@@ -120,20 +125,32 @@ internal class NotificationHelper(private val context: Context) {
 		)
 	}
 
-	private val recorderCustomView = RemoteViews(
-		context.packageName, R.layout.recorder_remote_view_layout
-	).apply {
-		setOnClickPendingIntent(R.id.stop_button, stopRecorderPendingIntent)
-		setOnClickPendingIntent(R.id.cancel_button, cancelRecorderPendingIntent)
-		setOnClickPendingIntent(R.id.resume_button, resumeRecorderPendingIntent)
-		setOnClickPendingIntent(R.id.pause_button, pauseRecorderPendingIntent)
-	}
+	private var _shownTime: String? = null
+	private var _isPaused = false
+
+	/**
+	 * A new view for every update. A RemoteViews keeps all that was ever set on it, reusing
+	 * one grew the notification with every second of a recording
+	 */
+	private fun recorderView(): RemoteViews =
+		RemoteViews(context.packageName, R.layout.recorder_remote_view_layout).apply {
+			setOnClickPendingIntent(R.id.stop_button, stopRecorderPendingIntent)
+			setOnClickPendingIntent(R.id.cancel_button, cancelRecorderPendingIntent)
+			setOnClickPendingIntent(R.id.resume_button, resumeRecorderPendingIntent)
+			setOnClickPendingIntent(R.id.pause_button, pauseRecorderPendingIntent)
+
+			val text = if (_isPaused) R.string.recorder_notification_text_paused
+			else R.string.recorder_notification_text_running
+			setTextViewText(R.id.notification_text, context.getString(text))
+			setViewVisibility(R.id.pause_button, if (_isPaused) View.GONE else View.VISIBLE)
+			setViewVisibility(R.id.resume_button, if (_isPaused) View.VISIBLE else View.GONE)
+			_shownTime?.let { time -> setTextViewText(R.id.notification_title, time) }
+		}
 
 	private val _recorderNotification =
 		NotificationCompat.Builder(context, NotificationConstants.RECORDER_CHANNEL_ID)
 			.setSmallIcon(R.drawable.ic_microphone)
 			.setStyle(NotificationCompat.DecoratedCustomViewStyle())
-			.setCustomContentView(recorderCustomView)
 			.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
 			.setPriority(NotificationCompat.PRIORITY_MAX)
 			.setCategory(NotificationCompat.CATEGORY_PROGRESS)
@@ -155,32 +172,22 @@ internal class NotificationHelper(private val context: Context) {
 
 	val timerNotification: Notification
 		get() {
-			val updatedRemoteView = recorderCustomView.apply {
-				setTextViewText(
-					R.id.notification_text,
-					context.getString(R.string.recorder_notification_text_running)
-				)
-				setViewVisibility(R.id.pause_button, View.VISIBLE)
-				setViewVisibility(R.id.resume_button, View.GONE)
-			}
-
-			return _recorderNotification
-				.setCustomContentView(updatedRemoteView)
-				.build()
+			_isPaused = false
+			return buildRecorderNotification()
 		}
-
 
 	fun showNotificationDuringRecording(time: LocalTime) {
-		val readableTime = time.format(LocalTimeFormats.NOTIFICATION_TIMER_TIME_FORMAT)
-		val updatedRemoteView = recorderCustomView.apply {
-			setTextViewText(R.id.notification_title, readableTime)
-		}
-		// show the notification
+		_shownTime = time.format(LocalTimeFormats.NOTIFICATION_TIMER_TIME_FORMAT)
+		updateRecorderNotification()
+	}
+
+	private fun buildRecorderNotification(): Notification =
+		_recorderNotification.setCustomContentView(recorderView()).build()
+
+	private fun updateRecorderNotification() {
 		_notificationManager?.notify(
 			NotificationConstants.RECORDER_NOTIFICATION_ID,
-			_recorderNotification
-				.setCustomContentView(updatedRemoteView)
-				.build()
+			buildRecorderNotification()
 		)
 	}
 
@@ -203,38 +210,12 @@ internal class NotificationHelper(private val context: Context) {
 
 
 	fun setOnPauseNotification() {
-		val updatedRemoteView = recorderCustomView.apply {
-			setTextViewText(
-				R.id.notification_text,
-				context.getString(R.string.recorder_notification_text_paused)
-			)
-			setViewVisibility(R.id.pause_button, View.GONE)
-			setViewVisibility(R.id.resume_button, View.VISIBLE)
-		}
-		// show the notification
-		_notificationManager?.notify(
-			NotificationConstants.RECORDER_NOTIFICATION_ID,
-			_recorderNotification
-				.setCustomContentView(updatedRemoteView)
-				.build()
-		)
+		_isPaused = true
+		updateRecorderNotification()
 	}
 
 	fun setOnResumeNotification() {
-		val updatedRemoteView = recorderCustomView.apply {
-			setTextViewText(
-				R.id.notification_text,
-				context.getString(R.string.recorder_notification_text_running)
-			)
-			setViewVisibility(R.id.pause_button, View.VISIBLE)
-			setViewVisibility(R.id.resume_button, View.GONE)
-		}
-		// notification notify
-		_notificationManager?.notify(
-			NotificationConstants.RECORDER_NOTIFICATION_ID,
-			_recorderNotification
-				.setCustomContentView(updatedRemoteView)
-				.build()
-		)
+		_isPaused = false
+		updateRecorderNotification()
 	}
 }
