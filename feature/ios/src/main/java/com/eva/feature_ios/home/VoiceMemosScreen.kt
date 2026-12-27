@@ -34,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -59,6 +60,7 @@ import com.eva.feature_ios.home.composables.RenameMemoDialog
 import com.eva.feature_ios.home.state.MemoPlaybackState
 import com.eva.feature_ios.home.state.MemoScreenEvent
 import com.eva.feature_ios.permission.PermissionRequestBox
+import com.eva.feature_ios.permission.openAppSettings
 import com.eva.feature_ios.permission.rememberPermissionState
 import com.eva.feature_ios.recorder.RecorderSheetContent
 import com.eva.recorder.domain.models.RecorderAction
@@ -103,7 +105,13 @@ internal fun VoiceMemosScreen(
 			Manifest.permission.READ_MEDIA_AUDIO
 		else Manifest.permission.READ_EXTERNAL_STORAGE
 	)
-	val micPermission = rememberPermissionState(Manifest.permission.RECORD_AUDIO)
+	val context = LocalContext.current
+	// refused for good android does not ask again, the record button did nothing at all then
+	var showMicrophoneAlert by rememberSaveable { mutableStateOf(false) }
+	val micPermission = rememberPermissionState(
+		permission = Manifest.permission.RECORD_AUDIO,
+		onBlocked = { showMicrophoneAlert = true },
+	)
 	// from android 13 even the notification of the recording service needs the permission,
 	// without it a recording goes on with nothing in the notification shade to show for it
 	val notificationPermission = rememberPermissionState(
@@ -355,6 +363,21 @@ internal fun VoiceMemosScreen(
 					text = stringResource(R.string.action_delete),
 					isDestructive = true,
 					onClick = { onEvent(MemoScreenEvent.OnDelete(memo)) },
+				),
+			),
+		)
+	}
+
+	if (showMicrophoneAlert) {
+		CupertinoAlert(
+			title = stringResource(R.string.permission_mic_title),
+			message = stringResource(R.string.permission_mic_blocked_message),
+			onDismissRequest = { showMicrophoneAlert = false },
+			actions = listOf(
+				CupertinoDialogAction(text = stringResource(R.string.action_cancel), onClick = {}),
+				CupertinoDialogAction(
+					text = stringResource(R.string.action_open_settings),
+					onClick = context::openAppSettings,
 				),
 			),
 		)

@@ -1,8 +1,12 @@
 package com.eva.feature_ios.permission
 
+import android.app.Activity
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,7 +26,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.eva.cupertino.components.CupertinoFilledButton
 import com.eva.cupertino.components.CupertinoText
 import com.eva.cupertino.components.CupertinoTextButton
@@ -32,28 +40,63 @@ import com.eva.feature_ios.R
 /**
  * Checks a runtime permission and keeps the answer in state, the recorder needs this for
  * the microphone and the list needs it for the media store.
+ *
+ * @param onBlocked Called when android refused without asking, only the system settings can
+ * grant the permission then
  */
 @Composable
-internal fun rememberPermissionState(permission: String): PermissionState {
+internal fun rememberPermissionState(
+	permission: String,
+	onBlocked: () -> Unit = {},
+): PermissionState {
 	val context = LocalContext.current
+	val activity = LocalActivity.current
+	val currentOnBlocked by rememberUpdatedState(onBlocked)
 
-	var isGranted by remember(permission) {
-		val granted = ContextCompat.checkSelfPermission(context, permission) ==
-				android.content.pm.PackageManager.PERMISSION_GRANTED
-		mutableStateOf(granted)
+	var isGranted by remember(permission) { mutableStateOf(context.hasPermission(permission)) }
+
+	// it may have been granted in the system settings meanwhile
+	LifecycleResumeEffect(permission) {
+		isGranted = context.hasPermission(permission)
+		onPauseOrDispose {}
 	}
+
+	// android explains itself only between the first refusal and the last one. Not before the
+	// request and not after it either means it did not ask, a refusal just now changes it
+	var hadRationale by rememberSaveable(permission) { mutableStateOf(false) }
 
 	val launcher = rememberLauncherForActivityResult(
 		contract = ActivityResultContracts.RequestPermission(),
-		onResult = { result -> isGranted = result },
+		onResult = { result ->
+			isGranted = result
+			if (!result && !hadRationale && !activity.showsRationale(permission)) currentOnBlocked()
+		},
 	)
 
 	return remember(isGranted, permission) {
 		PermissionState(
 			isGranted = isGranted,
-			onRequest = { launcher.launch(permission) },
+			onRequest = {
+				hadRationale = activity.showsRationale(permission)
+				launcher.launch(permission)
+			},
 		)
 	}
+}
+
+private fun Context.hasPermission(permission: String): Boolean =
+	ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+private fun Activity?.showsRationale(permission: String): Boolean =
+	this != null && ActivityCompat.shouldShowRequestPermissionRationale(this, permission)
+
+/** Opens the page of this app in the system settings, its permissions are changed there */
+internal fun Context.openAppSettings() {
+	val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+		data = Uri.fromParts("package", packageName, null)
+		addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+	}
+	startActivity(intent)
 }
 
 internal data class PermissionState(
@@ -103,13 +146,7 @@ internal fun PermissionRequestBox(
 		)
 		CupertinoTextButton(
 			text = stringResource(R.string.action_open_settings),
-			onClick = {
-				val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-					data = Uri.fromParts("package", context.packageName, null)
-					addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-				}
-				context.startActivity(intent)
-			},
+			onClick = context::openAppSettings,
 		)
 	}
 }

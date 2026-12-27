@@ -93,6 +93,8 @@
   <string name="settings_version">Version</string>
   <string name="settings_audio_footer">Compressed saves space, lossless keeps every detail of the recording.</string>
 
+  <string name="permission_mic_title">Microphone Access</string>
+  <string name="permission_mic_blocked_message">Voice Memos is not allowed to use the microphone. To record, allow it under Permissions in Settings.</string>
   <string name="permission_media_title">Audio Access</string>
   <string name="permission_media_message">Voice Memos needs access to your audio files to show your recordings.</string>
 </resources>
