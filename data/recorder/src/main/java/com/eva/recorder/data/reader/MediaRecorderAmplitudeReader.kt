@@ -60,13 +60,17 @@ class MediaRecorderAmplitudeReader(
 		return readRecorderAmplitudes(recorderState)
 			.flatMapLatest(::toFixedSizeCollection)
 			.mapLatest { points ->
-				points.asSequence()
-					.smoothen(factor = .3f)
+				// what runs for every point uses the inlined operators of Iterable, those of
+				// Sequence take a lambda object. In a release build R8 moves its code into one
+				// large method shared with unrelated lambdas, called this often android 10
+				// compiled that method to code that crashed
+				points.smoothen(factor = .3f)
 					.normalize(max = _rangeMax.load(), min = _rangeMin.load())
+					.asSequence()
 					.padListWithExtra(bufferSize * 2)
 					.toProperSequence(bufferSize)
+					.asIterable()
 					.distinctBy { it.timeInMillis }
-					.toList()
 			}.flowOn(Dispatchers.Default)
 	}
 
