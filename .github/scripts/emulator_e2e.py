@@ -1777,6 +1777,36 @@ def refuse_microphone():
 	tap_in_dialog('Discard Recording?', 'Discard')
 
 
+def step_microphone_refused_for_good():
+	"""Android does not ask again, the record button says so and leads to the settings."""
+	permission = 'android.permission.RECORD_AUDIO'
+	before = recordings()
+	try:
+		sh(f'pm revoke {PKG} {permission}')
+		sh(f'pm set-permission-flags {PKG} {permission} user-set user-fixed')
+		time.sleep(1)
+		launch()
+		tap(rid='record_button', timeout=30)
+		wait_for(text='Microphone Access')
+		shot('microphone-blocked')
+		tap_in_dialog('Microphone Access', 'Cancel')
+		wait_for(text='Microphone Access', gone=True)
+		tap(rid='record_button')
+		tap_in_dialog('Microphone Access', 'Open Settings')
+		wait_for(package='com.android.settings', text='Permissions')
+		shot('microphone-blocked-settings')
+	finally:
+		sh(f'pm clear-permission-flags {PKG} {permission} user-set user-fixed')
+		sh(f'pm grant {PKG} {permission}')
+	# allowed there, the first tap back in the app records
+	back()
+	wait_for(rid='record_button', timeout=20)
+	start_recording()
+	time.sleep(3)
+	tap(text='Done')
+	wait_new_recording(before)
+
+
 def step_media_access_refused():
 	media = (['android.permission.READ_MEDIA_AUDIO'] if API >= 33 else
 	         # one group below android 13, revoking only read leaves the group granted
@@ -1832,6 +1862,7 @@ STEPS = [
 	step_long_recording_left_behind,
 	step_deep_links,
 	step_microphone_refused,
+	step_microphone_refused_for_good,
 	step_media_access_refused,
 	# last, the emulator starts anew in it
 	step_restarted_while_recording,

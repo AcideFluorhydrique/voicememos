@@ -93,6 +93,8 @@
   <string name="settings_version">版本</string>
   <string name="settings_audio_footer">壓縮較節省空間，無損則保留錄音的所有細節。</string>
 
+  <string name="permission_mic_title">麥克風取用權</string>
+  <string name="permission_mic_blocked_message">語音備忘錄無法使用麥克風。若要錄音，請在設定的「權限」中允許使用麥克風。</string>
   <string name="permission_media_title">音訊取用權</string>
   <string name="permission_media_message">語音備忘錄需要取用音訊檔案才能顯示你的錄音。</string>
 </resources>
