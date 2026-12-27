@@ -11,7 +11,7 @@
     android:layout_weight="1"
     android:orientation="vertical">
 
-    <TextView
+    <Chronometer
       android:id="@+id/notification_title"
       style="@style/TextAppearance.Compat.Notification.Title"
       android:layout_width="wrap_content"

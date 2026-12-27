@@ -170,7 +170,8 @@ internal class VoiceRecorderService : LifecycleService() {
 	private fun readTimerAndUpdateNotification() {
 		combine(notificationTimer, recorderState) { time, state ->
 			when (state) {
-				RecorderState.RECORDING -> notificationHelper.showNotificationDuringRecording(time)
+				RecorderState.RECORDING -> notificationHelper.showRecording(time)
+				RecorderState.PAUSED -> notificationHelper.showPaused(time)
 				RecorderState.COMPLETED -> notificationHelper.showRecordingDoneNotification()
 				else -> {}
 			}
@@ -241,8 +242,6 @@ internal class VoiceRecorderService : LifecycleService() {
 	}
 
 	private fun onResumeRecording() {
-		//update the notification
-		notificationHelper.setOnResumeNotification()
 		//resume recording
 		lifecycleScope.launch {
 			voiceRecorder.resumeRecording()
@@ -250,8 +249,6 @@ internal class VoiceRecorderService : LifecycleService() {
 	}
 
 	private fun onPauseRecording() {
-		//update the notification
-		notificationHelper.setOnPauseNotification()
 		//pause recording
 		lifecycleScope.launch {
 			voiceRecorder.pauseRecording()

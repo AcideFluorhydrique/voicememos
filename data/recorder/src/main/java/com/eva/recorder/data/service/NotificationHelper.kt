@@ -5,6 +5,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
+import android.text.format.DateUtils
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
@@ -14,11 +16,10 @@ import com.eva.recorder.R
 import com.eva.recorder.domain.models.RecorderAction
 import com.eva.utils.IntentConstants
 import com.eva.utils.IntentRequestCodes
-import com.eva.utils.LocalTimeFormats
 import com.eva.utils.NavDeepLinks
 import com.eva.utils.NotificationConstants
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.format
+import kotlin.math.abs
 
 internal class NotificationHelper(private val context: Context) {
 
@@ -125,12 +126,16 @@ internal class NotificationHelper(private val context: Context) {
 		)
 	}
 
-	private var _shownTime: String? = null
+	// when the running recording would have started had it never been paused, on the clock of
+	// SystemClock.elapsedRealtime. Null while nothing runs
+	private var _runningSince: Long? = null
+	private var _stoppedAt = LocalTime(0, 0)
 	private var _isPaused = false
 
 	/**
-	 * A new view for every update. A RemoteViews keeps all that was ever set on it, reusing
-	 * one grew the notification with every second of a recording
+	 * The time counts on its own in the view, the notification is only posted again when the
+	 * recording is paused or resumed. Posting it every second grew it with the length of the
+	 * recording, and a tap on a button that met an update was lost or opened the app.
 	 */
 	private fun recorderView(): RemoteViews =
 		RemoteViews(context.packageName, R.layout.recorder_remote_view_layout).apply {
@@ -144,7 +149,18 @@ internal class NotificationHelper(private val context: Context) {
 			setTextViewText(R.id.notification_text, context.getString(text))
 			setViewVisibility(R.id.pause_button, if (_isPaused) View.GONE else View.VISIBLE)
 			setViewVisibility(R.id.resume_button, if (_isPaused) View.VISIBLE else View.GONE)
-			_shownTime?.let { time -> setTextViewText(R.id.notification_title, time) }
+
+			val since = _runningSince
+			setChronometer(
+				R.id.notification_title,
+				since ?: SystemClock.elapsedRealtime(),
+				null,
+				since != null
+			)
+			if (since == null) {
+				val seconds = _stoppedAt.toSecondOfDay().toLong()
+				setTextViewText(R.id.notification_title, DateUtils.formatElapsedTime(seconds))
+			}
 		}
 
 	private val _recorderNotification =
@@ -173,11 +189,28 @@ internal class NotificationHelper(private val context: Context) {
 	val timerNotification: Notification
 		get() {
 			_isPaused = false
+			_runningSince = null
+			_stoppedAt = LocalTime(0, 0)
 			return buildRecorderNotification()
 		}
 
-	fun showNotificationDuringRecording(time: LocalTime) {
-		_shownTime = time.format(LocalTimeFormats.NOTIFICATION_TIMER_TIME_FORMAT)
+	/**Called for as long as it records, posts only if the time shown is not right anymore*/
+	fun showRecording(time: LocalTime) {
+		val since = SystemClock.elapsedRealtime() - time.toMillisecondOfDay()
+		val shown = _runningSince
+		if (shown != null && abs(since - shown) < 1_000) return
+
+		_isPaused = false
+		_runningSince = since
+		updateRecorderNotification()
+	}
+
+	fun showPaused(time: LocalTime) {
+		if (_isPaused && time.toSecondOfDay() == _stoppedAt.toSecondOfDay()) return
+
+		_isPaused = true
+		_runningSince = null
+		_stoppedAt = time
 		updateRecorderNotification()
 	}
 
@@ -206,16 +239,5 @@ internal class NotificationHelper(private val context: Context) {
 				.setContentIntent(buildPendingIntentToPlayer(recordingId))
 				.build()
 		)
-	}
-
-
-	fun setOnPauseNotification() {
-		_isPaused = true
-		updateRecorderNotification()
-	}
-
-	fun setOnResumeNotification() {
-		_isPaused = false
-		updateRecorderNotification()
 	}
 }
