@@ -12,6 +12,7 @@ import androidx.core.content.PermissionChecker
 import androidx.core.content.getSystemService
 import com.eva.datastore.domain.enums.MicrophoneInput
 import com.eva.datastore.domain.repository.RecorderAudioSettingsRepo
+import com.eva.location.domain.BaseLocationModel
 import com.eva.location.domain.repository.LocationProvider
 import com.eva.recorder.data.reader.MediaRecorderAmplitudeReader
 import com.eva.recorder.domain.VoiceRecorder
@@ -71,6 +72,10 @@ internal class VoiceRecorderImpl(
 
 	@Volatile
 	private var _recordingFile: File? = null
+
+	// goes into the file when it is saved, an ADTS file has no place for it
+	@Volatile
+	private var _recordingLocation: BaseLocationModel? = null
 
 	// locks ensures an operation complete before another operation can start
 	private val _lock = Mutex(false)
@@ -151,7 +156,7 @@ internal class VoiceRecorderImpl(
 			// if settings is enabled
 			if (!audioSettings.addLocationInfoInRecording) return@async null
 			// if format supports it
-			if (format.outputFormat != MediaRecorder.OutputFormat.THREE_GPP && format.outputFormat != MediaRecorder.OutputFormat.MPEG_4) return@async null
+			if (format != RecordFormats.M4A) return@async null
 			locationProvider.invoke()
 		}
 
@@ -166,6 +171,7 @@ internal class VoiceRecorderImpl(
 		if (locationResult?.isFailure == true) {
 			Log.w(TAG, "Location Cannot be fetched", locationResult.exceptionOrNull())
 		}
+		_recordingLocation = locationResult?.getOrNull()
 
 		recorder.apply {
 			setOutputFile(_recordingFile)
@@ -183,14 +189,6 @@ internal class VoiceRecorderImpl(
 				if (format == RecordFormats.OGG) OPUS_SAMPLE_RATE else quality.sampleRate
 			)
 			setAudioEncodingBitRate(quality.bitRate)
-			//set location can only add location to mp4 and 3gp files
-			if (locationResult != null && locationResult.isSuccess) {
-				val location = locationResult.getOrNull() ?: return@apply
-				setLocation(
-					location.latitude.toFloat(),
-					location.longitude.toFloat()
-				)
-			}
 		}
 		recorder.logMetrics()
 	}
@@ -235,7 +233,8 @@ internal class VoiceRecorderImpl(
 			Log.d(TAG, "RECORDER FILE UPDATED")
 			return fileProvider.transferFileDataToStorage(
 				file = recordingFile,
-				mimeType = format.mimeType
+				mimeType = format.mimeType,
+				location = _recordingLocation,
 			)
 		} finally {
 			// set recording uri to null and close the socket

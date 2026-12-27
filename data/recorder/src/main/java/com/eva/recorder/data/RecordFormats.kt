@@ -22,9 +22,12 @@ enum class RecordFormats(val encoder: Int, val outputFormat: Int, val mimeType: 
 		mimeType = MimeTypes.AUDIO_AMR_WB,
 	),
 
+	// an MP4 gets the index it is read by only when the recorder stops, with the phone going off
+	// before that all of it was lost (issue #30). ADTS can be read however it ends, the file
+	// provider turns it into the MP4 once the recording is over
 	M4A(
 		encoder = MediaRecorder.AudioEncoder.AAC,
-		outputFormat = MediaRecorder.OutputFormat.MPEG_4,
+		outputFormat = MediaRecorder.OutputFormat.AAC_ADTS,
 		mimeType = MimeTypes.AUDIO_MP4,
 	),
 

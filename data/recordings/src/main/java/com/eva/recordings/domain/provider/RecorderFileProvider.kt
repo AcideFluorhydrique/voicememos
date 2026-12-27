@@ -1,5 +1,6 @@
 package com.eva.recordings.domain.provider
 
+import com.eva.location.domain.BaseLocationModel
 import java.io.File
 
 interface RecorderFileProvider {
@@ -13,12 +14,17 @@ interface RecorderFileProvider {
 
 	/**
 	 * Reads the file data and transfer the metadata to the database and returns file id from the
-	 * database if entry successfully entered
+	 * database if entry successfully entered. AAC recorded as ADTS is saved as an MP4
 	 * @param file The File whose data to be copied or metadata need to be evaluated
 	 * @param mimeType MimeType of the file to be submitted
+	 * @param location Where it was recorded, only an ADTS file still needs it here
 	 * @return The result with recording id if it's a success
 	 */
-	suspend fun transferFileDataToStorage(file: File, mimeType: String): Result<Long>
+	suspend fun transferFileDataToStorage(
+		file: File,
+		mimeType: String,
+		location: BaseLocationModel? = null,
+	): Result<Long>
 
 
 	/**

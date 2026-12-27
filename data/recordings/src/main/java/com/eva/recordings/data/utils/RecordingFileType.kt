@@ -16,6 +16,12 @@ internal object RecordingFileType {
 		return if (read <= 0) null else mimeTypeOf(header.copyOf(read))
 	}
 
+	fun isAdts(file: File): Boolean {
+		val header = ByteArray(HEADER_SIZE)
+		val read = file.inputStream().use { stream -> stream.read(header) }
+		return read > 0 && AdtsFrames.isHeader(header.copyOf(read))
+	}
+
 	// the same types RecordFormats gives a recording that is saved normally
 	fun mimeTypeOf(header: ByteArray): String? {
 		val text = header.toString(Charsets.ISO_8859_1)
@@ -24,6 +30,8 @@ internal object RecordingFileType {
 			text.startsWith("#!AMR-WB\n") -> "audio/amr-wb"
 			text.startsWith("#!AMR\n") -> "audio/amr"
 			text.startsWith("OggS") -> "audio/ogg"
+			// saved as an mp4, see AdtsToMp4
+			AdtsFrames.isHeader(header) -> "audio/mp4"
 			else -> null
 		}
 	}

@@ -13,6 +13,9 @@ import androidx.core.os.bundleOf
 import com.eva.database.dao.RecordingsMetadataDao
 import com.eva.database.entity.RecordingsMetaDataEntity
 import com.eva.datastore.domain.repository.RecorderFileSettingsRepo
+import com.eva.location.domain.BaseLocationModel
+import com.eva.recordings.data.utils.AdtsFrames
+import com.eva.recordings.data.utils.AdtsToMp4
 import com.eva.recordings.data.utils.RecordingFileType
 import com.eva.recordings.data.wrapper.RecordingsConstants
 import com.eva.recordings.domain.exceptions.MediastoreOperationException
@@ -67,13 +70,17 @@ internal class RecorderFileProviderImpl(
 		}
 	}
 
-	override suspend fun transferFileDataToStorage(file: File, mimeType: String): Result<Long> =
-		transferFileDataToStorage(file, mimeType, LocalDateTime.now())
+	override suspend fun transferFileDataToStorage(
+		file: File,
+		mimeType: String,
+		location: BaseLocationModel?,
+	): Result<Long> = transferFileDataToStorage(file, mimeType, LocalDateTime.now(), location)
 
 	private suspend fun transferFileDataToStorage(
 		file: File,
 		mimeType: String,
 		recordedAt: LocalDateTime,
+		location: BaseLocationModel?,
 	): Result<Long> {
 		return withContext(Dispatchers.IO) {
 			try {
@@ -83,7 +90,7 @@ internal class RecorderFileProviderImpl(
 					return@withContext Result.failure(Exception("File missing exception"))
 				}
 				// content uri cannot be created
-				val contentUri = createContentUriAndCopy(file, mimeType, recordedAt)
+				val contentUri = createContentUriAndCopy(file, mimeType, recordedAt, location)
 					?: return@withContext Result.failure(MediastoreOperationException())
 
 				val uriId = ContentUris.parseId(contentUri)
@@ -135,7 +142,7 @@ internal class RecorderFileProviderImpl(
 			if (mimeType != null && isPlayable(file)) {
 				val recordedAt = LocalDateTime
 					.ofInstant(Instant.ofEpochMilli(lastWritten), ZoneId.systemDefault())
-				val result = transferFileDataToStorage(file, mimeType, recordedAt)
+				val result = transferFileDataToStorage(file, mimeType, recordedAt, null)
 				Log.i(LOGGER_TAG, "RECOVERED ${file.name} :${result.isSuccess}")
 				return@count result.isSuccess
 			}
@@ -149,7 +156,8 @@ internal class RecorderFileProviderImpl(
 	}
 
 	private fun isPlayable(file: File): Boolean = try {
-		MediaMetadataRetriever().use { retriever ->
+		if (RecordingFileType.isAdts(file)) AdtsFrames.of(file).use { frames -> frames.next() }
+		else MediaMetadataRetriever().use { retriever ->
 			file.inputStream().use { stream -> retriever.setDataSource(stream.fd) }
 			val duration = retriever
 				.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
@@ -165,16 +173,23 @@ internal class RecorderFileProviderImpl(
 		file: File,
 		mimeType: String,
 		recordedAt: LocalDateTime,
+		location: BaseLocationModel?,
 	): Uri? {
 		return withContext(Dispatchers.IO) {
 			val contentUri = createUriForRecording(mimeType, recordedAt) ?: return@withContext null
 			Log.d(LOGGER_TAG, "CONTENT URI CREATED")
 			try {
-				// without a stream nothing is copied, the temp file must not be deleted then
-				val stream = context.contentResolver.openOutputStream(contentUri, "w")
-					?: throw IOException("Cannot write to $contentUri")
-				stream.use { outStream ->
-					file.inputStream().use { inStream -> inStream.copyTo(outStream) }
+				if (RecordingFileType.isAdts(file)) {
+					val descriptor = context.contentResolver.openFileDescriptor(contentUri, "rw")
+						?: throw IOException("Cannot write to $contentUri")
+					descriptor.use { AdtsToMp4.convert(file, it.fileDescriptor, location) }
+				} else {
+					// without a stream nothing is copied, the temp file must not be deleted then
+					val stream = context.contentResolver.openOutputStream(contentUri, "w")
+						?: throw IOException("Cannot write to $contentUri")
+					stream.use { outStream ->
+						file.inputStream().use { inStream -> inStream.copyTo(outStream) }
+					}
 				}
 				Log.d(LOGGER_TAG, "CONTENT COPIED")
 				val newMetaData = ContentValues().apply {
@@ -183,7 +198,8 @@ internal class RecorderFileProviderImpl(
 				val result = context.contentResolver.update(contentUri, newMetaData, null, null)
 				Log.d(LOGGER_TAG, "UPDATED URI AFTER COPY :${result == 1}")
 				contentUri
-			} catch (_: Exception) {
+			} catch (e: Exception) {
+				Log.e(LOGGER_TAG, "CANNOT SAVE ${file.name}, IT IS KEPT FOR THE NEXT START", e)
 				withContext(NonCancellable) {
 					if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
 						context.contentResolver.delete(contentUri, null)
