@@ -827,6 +827,51 @@ def step_rename():
 	STATE['recorded'] = new_title
 
 
+def step_rename_by_swipe():
+	"""Renamed without opening it, nothing plays."""
+	new_title = 'E2E swiped'
+	go_home()
+	row = wait_memo(STATE['recorded'])
+	w, _ = screen_size()
+	swipe(w * .85, row.center[1], w * .1, row.center[1], ms=400)
+	shot('swipe-rename')
+	tap(rid='swipe_rename')
+	field = wait_for(cls='android.widget.EditText')
+	assert find(rid='player_trim') is None, 'the recording was opened'
+	tap_node(field)
+	clear_field()
+	type_text(new_title)
+	hide_keyboard()
+	tap_in_dialog('Name', 'Save')
+	wait_memo(new_title)
+	STATE['recorded'] = new_title
+
+
+def step_waveform_is_kept():
+	"""A new recording is decoded before anybody opens it, opening it then does not decode."""
+	def logged(text):
+		return sh('logcat -d -s PLAIN_VISUALIZER:D').count(text)
+
+	before = recordings()
+	ahead = logged('WAVEFORM PREPARED AHEAD')
+	start_recording()
+	time.sleep(5)
+	tap(text='Done')
+	name = wait_new_recording(before)
+	deadline = time.time() + 60
+	while logged('WAVEFORM PREPARED AHEAD') <= ahead:
+		assert time.time() < deadline, 'the waveform was not decoded ahead'
+		time.sleep(1)
+	# the one before may have been decoded first
+	time.sleep(5)
+	kept = logged('WAVEFORM WAS DECODED BEFORE')
+	expand(title_of(name))
+	time.sleep(3)
+	shot('waveform-kept')
+	assert logged('WAVEFORM WAS DECODED BEFORE') > kept, 'opening it decoded it once more'
+	go_home()
+
+
 def step_favourite():
 	open_more(STATE['recorded'])
 	tap_lowest('Favourite')
@@ -1053,8 +1098,7 @@ def step_settings_appearance():
 
 def step_settings_switches():
 	open_settings()
-	for tag in ('switch_stereo', 'switch_skip_silence', 'switch_pause_on_call',
-	            'switch_add_location'):
+	for tag in ('switch_stereo', 'switch_skip_silence', 'switch_pause_on_call'):
 		scroll_to('Format')
 		node = wait_for(rid=tag)
 		before = node.checked
@@ -1067,6 +1111,59 @@ def step_settings_switches():
 		assert wait_for(rid=tag).checked == before, f'{tag} did not change back'
 	shot('settings-switches')
 	settings_back()
+
+
+def step_settings_location():
+	"""The switch asks for the permission, and the location ends up in the saved file."""
+	permission = 'android.permission.ACCESS_COARSE_LOCATION'
+	mocked = API >= 33
+
+	def switch(wanted):
+		open_settings()
+		scroll_to('Format')
+		if wait_for(rid='switch_add_location').checked != wanted:
+			tap(rid='switch_add_location')
+		if wanted:
+			allow_system_dialog(timeout=5)
+			assert 'granted=true' in sh(f'dumpsys package {PKG} | grep {permission}:'), \
+				'the switch did not ask for the location'
+		time.sleep(1)
+		assert wait_for(rid='switch_add_location').checked == wanted, 'the switch did not change'
+		shot('location-' + ('on' if wanted else 'off'))
+		settings_back()
+
+	def here():
+		if mocked:
+			sh('cmd location providers set-test-provider-location fused --location 48.85,2.35')
+
+	if mocked:
+		sh('cmd location set-location-enabled true')
+		sh('appops set com.android.shell android:mock_location allow')
+		sh('cmd location providers add-test-provider fused')
+		sh('cmd location providers set-test-provider-enabled fused true')
+	try:
+		switch(True)
+		before = recordings()
+		here()
+		start_recording()
+		for _ in range(3):
+			here()
+			time.sleep(1)
+		tap(text='Done')
+		name = wait_new_recording(before)
+		path = f'/storage/emulated/0/{RELATIVE.rstrip("/")}/{name}'
+		data = subprocess.run(['adb', 'exec-out', 'cat ' + shlex.quote(path)],
+		                      capture_output=True, timeout=60).stdout
+		at = data.find(b'\xa9xyz')
+		print(f'  location in {name}: {data[at + 8:at + 26] if at >= 0 else None}', flush=True)
+		# only here the emulator surely has a location to give
+		if mocked:
+			assert at >= 0 and b'+48.' in data[at:at + 40], 'the file has no location'
+	finally:
+		go_home()
+		switch(False)
+		if mocked:
+			sh('cmd location providers remove-test-provider fused')
 
 
 def step_settings_microphone():
@@ -1863,6 +1960,8 @@ STEPS = [
 	step_notification_buttons,
 	step_play_seek_speed,
 	step_rename,
+	step_rename_by_swipe,
+	step_waveform_is_kept,
 	step_favourite,
 	step_search,
 	step_share,
@@ -1875,6 +1974,7 @@ STEPS = [
 	step_recently_deleted,
 	step_settings_appearance,
 	step_settings_switches,
+	step_settings_location,
 	step_settings_microphone,
 	step_settings_file_name,
 	step_settings_name_format,
@@ -1902,7 +2002,7 @@ STEPS = [
 
 # the steps after these need what they made, a failure there skips the dependants
 NEEDS = {
-	'recorded': {'step_play_seek_speed', 'step_rename', 'step_favourite', 'step_search',
+	'recorded': {'step_play_seek_speed', 'step_rename', 'step_rename_by_swipe', 'step_favourite', 'step_search',
 	             'step_share', 'step_trim_and_save', 'step_trim_delete_section_and_cancel',
 	             'step_delete_from_player', 'step_delete_by_swipe', 'step_killed_in_background',
 	             'step_deep_links', 'step_media_access_refused'},
