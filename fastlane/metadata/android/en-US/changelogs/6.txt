@@ -1,0 +1,5 @@
+A recording cut off by a killed app or a restart comes back to the list next time you open the app.
+
+New: bookmarks, a choice of microphone, dates like 2026-12-28_01 in names, and saving a copy to Files.
+
+Recordings no longer fail on phones that cannot open the microphone twice. Opening a recording does not play it. The notification has no discard button any more. If the microphone was denied, the app says so and leads to Settings.
