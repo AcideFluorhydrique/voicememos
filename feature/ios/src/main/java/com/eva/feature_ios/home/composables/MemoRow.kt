@@ -41,6 +41,7 @@ internal fun MemoRow(
 	isExpanded: Boolean,
 	onClick: () -> Unit,
 	onDelete: () -> Unit,
+	onRename: () -> Unit,
 	onShare: () -> Unit,
 	modifier: Modifier = Modifier,
 	isRevealed: Boolean = false,
@@ -50,6 +51,13 @@ internal fun MemoRow(
 	val colors = CupertinoTheme.colors
 
 	val swipeActions = listOf(
+		CupertinoSwipeAction(
+			label = stringResource(R.string.action_rename),
+			glyph = CupertinoGlyph.PENCIL,
+			background = colors.trim,
+			onClick = onRename,
+			testTag = "swipe_rename",
+		),
 		CupertinoSwipeAction(
 			label = stringResource(R.string.action_share),
 			glyph = CupertinoGlyph.SHARE,

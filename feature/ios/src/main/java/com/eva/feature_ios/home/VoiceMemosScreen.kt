@@ -209,6 +209,7 @@ internal fun VoiceMemosScreen(
 							revealedMemoId = if (isRevealed) memo.id else null
 						},
 						onDelete = { memoToDelete = memo },
+						onRename = { memoToRename = memo },
 						onShare = { onEvent(MemoScreenEvent.OnShare(memo)) },
 						onClick = {
 							haptics.light()
