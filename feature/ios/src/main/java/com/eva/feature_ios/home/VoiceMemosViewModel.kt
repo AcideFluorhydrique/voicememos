@@ -49,6 +49,8 @@ import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
+private const val WAVEFORMS_AHEAD = 20
+
 /**
  * Drives the memos list together with the inline player, the two live in the same place
  * because on iOS a recording is played right inside the row it belongs to.
@@ -79,6 +81,7 @@ internal class VoiceMemosViewModel @Inject constructor(
 	private var _loadJob: Job? = null
 	private var _prepareJob: Job? = null
 	private var _seekResetJob: Job? = null
+	private var _prepareAheadJob: Job? = null
 
 	private val _uiEvents = MutableSharedFlow<UIEvents>()
 	override val uiEvent: SharedFlow<UIEvents>
@@ -180,7 +183,26 @@ internal class VoiceMemosViewModel @Inject constructor(
 
 	/**Pauses whatever is playing, the recorder calls this before it takes over the mic*/
 	fun pausePlayback() {
+		_prepareAheadJob?.cancel()
 		viewModelScope.launch { player.pausePlayer() }
+	}
+
+	/**
+	 * Decodes the waveforms of the latest recordings while nothing else goes on, long ones took
+	 * seconds to show up. Every waveform is decoded once.
+	 */
+	private fun prepareWaveformsAhead() {
+		_prepareAheadJob?.cancel()
+		if (_selectedMemoId.value != null) return
+		_prepareAheadJob = viewModelScope.launch {
+			// the list changes several times in a row while a recording is saved
+			delay(1_000)
+			val latest = _recordings.value
+				.sortedByDescending { record -> record.recordedAt }
+				.take(WAVEFORMS_AHEAD)
+				.map { record -> record.fileUri }
+			visualizer.prepareAhead(latest, RecorderConstants.RECORDER_AMPLITUDES_BUFFER_SIZE)
+		}
 	}
 
 	private fun loadRecordings() {
@@ -199,6 +221,7 @@ internal class VoiceMemosViewModel @Inject constructor(
 					is Resource.Success -> {
 						_isLoaded.update { true }
 						_recordings.update { resource.data }
+						prepareWaveformsAhead()
 					}
 				}
 			}.launchIn(viewModelScope)
@@ -216,11 +239,16 @@ internal class VoiceMemosViewModel @Inject constructor(
 	private fun collapseSelection() {
 		_selectedMemoId.update { null }
 		viewModelScope.launch { player.pausePlayer() }
+		prepareWaveformsAhead()
 	}
 
 	private fun prepareMemo(memoId: Long) {
+		_prepareAheadJob?.cancel()
 		_prepareJob?.cancel()
 		_prepareJob = viewModelScope.launch {
+			// does not wait for the player, a waveform decoded before is there at once
+			launch { prepareWaveform(memoId) }
+
 			// the controller is bound once and then reused for every recording
 			player.prepareController(memoId)
 			// a memo still playing hands its play state to the next one, which then played
@@ -236,20 +264,26 @@ internal class VoiceMemosViewModel @Inject constructor(
 				_uiEvents.emit(UIEvents.ShowSnackBar(error.message ?: "Cannot start the player"))
 			}
 			player.setPlayBackSpeed(_speed.value)
-
-			// redraw the waveform for the newly selected recording
-			visualizer.cleanUp()
-			val result = visualizer.prepareVisualization(
-				fileUri = fileModel.fileUri,
-				lifecycleOwner = lifecycleOwner,
-				timePerPointInMs = RecorderConstants.RECORDER_AMPLITUDES_BUFFER_SIZE,
-			)
-			result.onFailure { error ->
-				if (error is DecoderExistsException) return@onFailure
-				error.printStackTrace()
-			}
 			// opening a memo only gets it ready, as on iOS playing waits for the play button.
 			// A memo is often opened to share or trim it, not to listen to it
+		}
+	}
+
+	private suspend fun prepareWaveform(memoId: Long) {
+		// redraw the waveform for the newly selected recording
+		visualizer.cleanUp()
+		// a deep link can open a recording before the list is read
+		val fileUri = _recordings.value.find { record -> record.id == memoId }?.fileUri
+			?: fileProvider.getAudioFileFromId(memoId).getOrNull()?.fileUri
+			?: return
+		val result = visualizer.prepareVisualization(
+			fileUri = fileUri,
+			lifecycleOwner = lifecycleOwner,
+			timePerPointInMs = RecorderConstants.RECORDER_AMPLITUDES_BUFFER_SIZE,
+		)
+		result.onFailure { error ->
+			if (error is DecoderExistsException) return@onFailure
+			error.printStackTrace()
 		}
 	}
 

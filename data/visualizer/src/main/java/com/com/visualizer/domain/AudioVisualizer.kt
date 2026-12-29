@@ -23,5 +23,11 @@ interface AudioVisualizer {
 		timePerPointInMs: Int
 	): Result<Unit>
 
+	/**
+	 * Decodes the recordings nobody opened yet one after the other and keeps their waveforms,
+	 * opening one draws it at once then. Cancel it when something else needs the processor.
+	 */
+	suspend fun prepareAhead(fileUris: List<String>, timePerPointInMs: Int)
+
 	fun cleanUp()
 }
