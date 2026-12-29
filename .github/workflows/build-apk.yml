@@ -23,9 +23,9 @@ jobs:
         # 29 is the lowest supported, 30 the first with scoped storage requests,
         # 33 the first with the media permissions, 35 what the app was written against
         api: [ 29 ]
-        n: [ 1, 2, 3, 4, 5 ]
+        n: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 ]
         # each APK gets its own emulator, the two run side by side instead of one after the other
-        apk: [ apk, head, noahead, before ]
+        apk: [ apk, before ]
 
     steps:
       - name: Checkout code
@@ -81,7 +81,7 @@ jobs:
           disable-animations: true
           # audio stays on, the emulator gives the recorder a silent microphone
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
-          script: python3 .github/scripts/emulator_e2e.py apks emulator-results; adb root; sleep 3; adb shell cat /data/tombstones/tombstone_00 > emulator-results/tombstone.txt
+          script: for i in 1 2 3 4; do (yes > /dev/null &) ; done; python3 .github/scripts/emulator_e2e.py apks emulator-results; adb root; sleep 3; adb pull /data/tombstones emulator-results/ || true
 
       - name: Upload the screenshots and logs
         if: always() && steps.download.outcome == 'success'

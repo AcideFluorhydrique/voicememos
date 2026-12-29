@@ -2242,7 +2242,15 @@ if __name__ == '__main__':
 	while time.time() < deadline:
 		if not dismiss_foreign_dialogs(dump()):
 			break
-	all_results = [run_apk(apk) for apk in apks]
+	all_results = []
+	for n in range(4):
+		OUT_ROOT = f'{sys.argv[2]}/{n}'
+		os.makedirs(OUT_ROOT)
+		_, results = run_apk(apks[0])
+		all_results.append((f'round {n}', results))
+		bad = [r for r in results if r[1] != 'passed']
+		print('PROBE', 'ok' if not bad else 'CRASH' if any('crashed' in r[2] for r in bad) else 'other',
+		      ' '.join(f'{r[3]:.0f}s' for r in results), flush=True)
 	summarize(all_results)
 	failed = any(r[1] == 'failed' for _, results in all_results for r in results)
 	sys.exit(1 if failed else 0)
