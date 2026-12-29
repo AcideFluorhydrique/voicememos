@@ -2213,6 +2213,9 @@ def summarize(all_results):
 	print(text, flush=True)
 
 
+STEPS = [step_start, step_record_pause_resume_save]
+
+
 STATE = {}
 PKG = OUT = ''
 
