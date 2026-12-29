@@ -887,12 +887,14 @@ def step_favourite():
 
 def step_search():
 	tap(rid='memos_search')
-	type_text('renamed')
+	# the last word of the name it was given before
+	word = STATE['recorded'].split()[-1]
+	type_text(word)
 	hide_keyboard()
 	time.sleep(1)
 	titles = memo_titles()
 	shot('search')
-	assert titles == [STATE['recorded']], f'searching for renamed listed {titles}'
+	assert titles == [STATE['recorded']], f'searching for {word} listed {titles}'
 	tap(rid='memos_search')
 	clear_field()
 	hide_keyboard()
