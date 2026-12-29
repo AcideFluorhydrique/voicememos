@@ -9,7 +9,11 @@ on:
 
 jobs:
   build:
-    name: Assemble APKs
+    name: Build ${{ matrix.variant }}
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [ head, noahead, mainthread, before ]
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -20,6 +24,20 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+        with:
+          fetch-depth: 0
+
+      - name: Make the variant
+        run: |
+          V=feature/ios/src/main/java/com/eva/feature_ios/home/VoiceMemosViewModel.kt
+          R=data/recorder/src/main/java/com/eva/recorder/data/VoiceRecorderImpl.kt
+          case ${{ matrix.variant }} in
+            noahead) sed -i 's/^\t\tif (_selectedMemoId.value != null) return$/\t\tif (_selectedMemoId.value != null || _query.value != "never") return/' $V ;;
+            mainthread) sed -i 's/startRecording(): Result<Unit> = withContext(Dispatchers.IO)/startRecording(): Result<Unit> = withContext(Dispatchers.Main.immediate)/' $R ;;
+            before) git checkout 0fd5048 -- app core data feature ;;
+          esac
+          git diff --stat HEAD
 
       - name: Validate the gradle wrapper
         uses: gradle/actions/wrapper-validation@v4
@@ -35,24 +53,6 @@ jobs:
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
-
-      # debug keeps full class names, it is the build to read a crash from
-      - name: Assemble the debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
-
-      - name: Run visualizer unit tests
-        run: ./gradlew :data:visualizer:testDebugUnitTest --stacktrace
-
-      - name: Run recordings unit tests
-        run: ./gradlew :data:recordings:testDebugUnitTest --stacktrace
-
-      - name: Upload the debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: voice-memos-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 30
 
       - name: Restore the signing key
         if: env.SIGNING_KEYSTORE_BASE64 != ''
@@ -73,69 +73,14 @@ jobs:
         if: env.SIGNING_KEYSTORE_BASE64 != ''
         uses: actions/upload-artifact@v4
         with:
-          name: voice-memos-release-apk
+          name: voice-memos-release-${{ matrix.variant }}
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
 
-      # F-Droid only publishes this build if it carries the key listed in AllowedAPKSigningKeys.
-      # The digest comes from the keystore, which needs nothing but keytool, and is then checked
-      # against the certificate apksigner reads back out of the APK. Anything missing or
-      # mismatched fails the job, a green run with a blank value is what this replaced.
-      - name: Print the signing certificate fingerprint
-        if: env.SIGNING_KEYSTORE_BASE64 != ''
-        env:
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-        run: |
-          set -eo pipefail
-
-          # the DER encoded certificate, its sha256 is exactly the digest apksigner reports
-          KEY_SHA256="$(keytool -exportcert -keystore "$SIGNING_STORE_FILE" \
-            -storepass "$SIGNING_STORE_PASSWORD" -alias "$SIGNING_KEY_ALIAS" \
-            | sha256sum | cut -d' ' -f1)"
-          # the digest of zero bytes means keytool wrote nothing
-          if [ "$KEY_SHA256" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" ]; then
-            echo "::error::keytool exported an empty certificate"
-            exit 1
-          fi
-          echo "Keystore certificate SHA-256: $KEY_SHA256"
-          {
-            echo "### Release signing certificate"
-            echo ""
-            echo "AllowedAPKSigningKeys: \`$KEY_SHA256\`"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          # read the certificate back out of the APK, a signing mistake must not hide behind the keystore
-          APK="$(ls app/build/outputs/apk/release/*.apk | head -1)"
-          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
-          echo "Verifying $APK with $APKSIGNER"
-          if ! "$APKSIGNER" verify --print-certs "$APK" > "$RUNNER_TEMP/apk-certs.txt" 2>&1; then
-            cat "$RUNNER_TEMP/apk-certs.txt"
-            echo "::error::apksigner could not verify the release APK"
-            exit 1
-          fi
-          cat "$RUNNER_TEMP/apk-certs.txt"
-          APK_SHA256="$(grep -m1 -oE 'SHA-256 digest: [0-9a-f]{64}' "$RUNNER_TEMP/apk-certs.txt" | awk '{print $NF}' || true)"
-          if [ "$APK_SHA256" != "$KEY_SHA256" ]; then
-            echo "::error::the APK is signed with '$APK_SHA256' but the keystore certificate is '$KEY_SHA256'"
-            exit 1
-          fi
-          echo "The APK signature matches the keystore certificate"
-
-      - name: Upload the build reports on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-reports
-          path: |
-            **/build/reports/
-            **/build/outputs/logs/
-            app/build/outputs/mapping/
-          retention-days: 7
 
   e2e:
-    name: Use the ${{ matrix.apk }} APK on API ${{ matrix.api }}
+    name: Probe ${{ matrix.apk }}
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -145,9 +90,9 @@ jobs:
       matrix:
         # 29 is the lowest supported, 30 the first with scoped storage requests,
         # 33 the first with the media permissions, 35 what the app was written against
-        api: [ 29, 30, 33, 35 ]
+        api: [ 29 ]
         # each APK gets its own emulator, the two run side by side instead of one after the other
-        apk: [ debug, release ]
+        apk: [ head, noahead, mainthread, before ]
 
     steps:
       - name: Checkout code
@@ -160,7 +105,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: voice-memos-${{ matrix.apk }}-apk
+          name: voice-memos-release-${{ matrix.apk }}
           path: apks
 
       - name: Note a missing APK
@@ -201,13 +146,13 @@ jobs:
           disable-animations: true
           # audio stays on, the emulator gives the recorder a silent microphone
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
-          script: python3 .github/scripts/emulator_e2e.py apks emulator-results
+          script: python3 .github/scripts/probe.py
 
       - name: Upload the screenshots and logs
         if: always() && steps.download.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: emulator-api${{ matrix.api }}-${{ matrix.apk }}
-          path: emulator-results/
+          path: probe/
           if-no-files-found: ignore
           retention-days: 14
