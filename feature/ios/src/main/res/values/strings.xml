@@ -95,6 +95,8 @@
 
   <string name="permission_mic_title">Microphone Access</string>
   <string name="permission_mic_blocked_message">Voice Memos is not allowed to use the microphone. To record, allow it under Permissions in Settings.</string>
+  <string name="permission_location_title">Location Access</string>
+  <string name="permission_location_blocked_message">Voice Memos is not allowed to use your location. To add it to recordings, allow it under Permissions in Settings.</string>
   <string name="permission_media_title">Audio Access</string>
   <string name="permission_media_message">Voice Memos needs access to your audio files to show your recordings.</string>
 </resources>

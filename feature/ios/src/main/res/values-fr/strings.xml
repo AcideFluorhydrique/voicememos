@@ -86,6 +86,8 @@
     <string name="permission_mic_title">Accès au microphone</string>
     <string name="permission_mic_message">Mémo Vocal a besoin du microphone pour pouvoir enregistrer l\'audio.</string>
     <string name="permission_mic_blocked_message">Mémo Vocal n\'est pas autorisé à utiliser le microphone. Pour enregistrer, autorisez-le dans les autorisations de l\'application, dans les paramètres.</string>
+    <string name="permission_location_title">Accès à la position</string>
+    <string name="permission_location_blocked_message">Mémo Vocal n\'est pas autorisé à utiliser votre position. Pour l\'ajouter aux enregistrements, autorisez-la dans les autorisations de l\'application, dans les paramètres.</string>
     <string name="permission_media_title">Accès audio</string>
     <string name="permission_media_message">Mémo Vocal a besoin d\'accéder à vos fichiers audios pour vous montrer vos enregistrements.</string>
     <string name="action_save_to_files">Sauvegarder comme fichiers</string>

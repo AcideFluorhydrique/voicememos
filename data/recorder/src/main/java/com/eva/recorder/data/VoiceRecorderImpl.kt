@@ -23,17 +23,20 @@ import com.eva.recorder.domain.stopwatch.RecorderStopWatch
 import com.eva.recordings.domain.provider.RecorderFileProvider
 import com.eva.utils.RecorderConstants
 import com.eva.utils.tryWithLock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalTime
 import java.io.File
 import java.io.IOException
@@ -44,6 +47,8 @@ private const val TAG = "VOICE_RECORDER"
 
 // the rate opus encodes at internally, the one every android version accepts
 private const val OPUS_SAMPLE_RATE = 48_000
+
+private const val LOCATION_GRACE_MILLIS = 2_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class VoiceRecorderImpl(
@@ -76,6 +81,9 @@ internal class VoiceRecorderImpl(
 	// goes into the file when it is saved, an ADTS file has no place for it
 	@Volatile
 	private var _recordingLocation: BaseLocationModel? = null
+
+	private val _locationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+	private var _locationJob: Job? = null
 
 	// locks ensures an operation complete before another operation can start
 	private val _lock = Mutex(false)
@@ -132,11 +140,11 @@ internal class VoiceRecorderImpl(
 	 * Creates the file uri in which the audio to be recorded and initiate
 	 * the recorder parameters
 	 */
-	private suspend fun initiateRecorderParams() = coroutineScope {
+	private suspend fun initiateRecorderParams() {
 
 		if (_recorder == null) {
 			val isSuccess = createRecorder()
-			if (!isSuccess) return@coroutineScope
+			if (!isSuccess) return
 		}
 
 		val audioSettings = settings.audioSettings()
@@ -145,33 +153,12 @@ internal class VoiceRecorderImpl(
 		val channelCount = if (audioSettings.enableStereo) 2 else 1
 
 		// recorder should be ready by now
-		val recorder = _recorder ?: return@coroutineScope
-		// ensures the file is being created in a different coroutine
-		val fileDeferred = async {
-			fileProvider.createFileForRecording(format.fileExtension)
-		}
+		val recorder = _recorder ?: return
+		_recordingFile = fileProvider.createFileForRecording(format.fileExtension)
 
-		// location deferred for current location if available
-		val locationDeferred = async {
-			// if settings is enabled
-			if (!audioSettings.addLocationInfoInRecording) return@async null
-			// if format supports it
-			if (format != RecordFormats.M4A) return@async null
-			locationProvider.invoke()
-		}
-
-		Log.d(TAG, "CONCURRENTLY FETCHING LOCATION AND PREPARING FILE")
-		awaitAll(locationDeferred, fileDeferred)
-		Log.d(TAG, "DEFERRED CALL ARE READY")
-
-		_recordingFile = fileDeferred.await()
-
-		val locationResult = locationDeferred.await()
-		// log if any location error
-		if (locationResult?.isFailure == true) {
-			Log.w(TAG, "Location Cannot be fetched", locationResult.exceptionOrNull())
-		}
-		_recordingLocation = locationResult?.getOrNull()
+		// recording does not wait for the location, it only goes into the saved file. The other
+		// formats have no place for it
+		if (audioSettings.addLocationInfoInRecording && format == RecordFormats.M4A) findLocation()
 
 		recorder.apply {
 			setOutputFile(_recordingFile)
@@ -191,6 +178,25 @@ internal class VoiceRecorderImpl(
 			setAudioEncodingBitRate(quality.bitRate)
 		}
 		recorder.logMetrics()
+	}
+
+	private fun findLocation() {
+		_locationJob?.cancel()
+		_recordingLocation = null
+		_locationJob = _locationScope.launch {
+			locationProvider.invoke()
+				.onSuccess { location ->
+					_recordingLocation = location
+					Log.d(TAG, "LOCATION FOUND")
+				}
+				.onFailure { error -> Log.w(TAG, "LOCATION CANNOT BE FETCHED", error) }
+		}
+	}
+
+	private fun forgetLocation() {
+		_locationJob?.cancel()
+		_locationJob = null
+		_recordingLocation = null
 	}
 
 	/**
@@ -230,6 +236,9 @@ internal class VoiceRecorderImpl(
 			val audioSettings = settings.audioSettings()
 			val format = RecordFormats.fromEncoder(audioSettings.encoders)
 
+			// a recording of a few seconds can be over before the location is there
+			withTimeoutOrNull(LOCATION_GRACE_MILLIS) { _locationJob?.join() }
+
 			Log.d(TAG, "RECORDER FILE UPDATED")
 			return fileProvider.transferFileDataToStorage(
 				file = recordingFile,
@@ -239,6 +248,7 @@ internal class VoiceRecorderImpl(
 		} finally {
 			// set recording uri to null and close the socket
 			_recordingFile = null
+			forgetLocation()
 			// resets the recorder for  next recording
 			Log.d(TAG, "RESTING THE RECORDER")
 			_recorder?.reset()
@@ -258,6 +268,7 @@ internal class VoiceRecorderImpl(
 		} finally {
 			// set recording uri to null and close the socket
 			_recordingFile = null
+			forgetLocation()
 			// resets the recorder for  next recording
 			Log.d(TAG, "RESTING THE RECORDER")
 			_recorder?.reset()
@@ -265,8 +276,10 @@ internal class VoiceRecorderImpl(
 		}
 	}
 
-	override suspend fun startRecording(): Result<Unit> {
-		return _lock.tryWithLock(this) {
+	// opening the microphone blocks for a good part of a second on some phones, on the main
+	// thread the recorder froze while it opened
+	override suspend fun startRecording(): Result<Unit> = withContext(Dispatchers.IO) {
+		_lock.tryWithLock(this@VoiceRecorderImpl) {
 			// current uri is already set cannot set it again
 			if (_recordingFile != null) {
 				Log.d(TAG, "CURRENT URI IS ALREADY SET")
@@ -383,6 +396,7 @@ internal class VoiceRecorderImpl(
 		} finally {
 			//set recording file to null
 			_recordingFile = null
+			forgetLocation()
 			// forget the waveform
 			_amplitudeReader.clear()
 			// clear the recorder resources

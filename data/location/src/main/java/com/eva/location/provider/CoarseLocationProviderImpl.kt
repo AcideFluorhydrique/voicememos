@@ -25,7 +25,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 
-private const val CURRENT_LOCATION_TIMEOUT = 2_000L
+// nobody waits for it, the recording goes on meanwhile
+private const val CURRENT_LOCATION_TIMEOUT = 30_000L
 private const val LAST_LOCATION_MAX_AGE_NANOS = 10_000L * 1_000_000L
 
 internal class CoarseLocationProviderImpl(private val context: Context) : LocationProvider {

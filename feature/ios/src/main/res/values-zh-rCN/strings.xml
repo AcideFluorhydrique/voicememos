@@ -95,6 +95,8 @@
 
   <string name="permission_mic_title">麦克风访问权限</string>
   <string name="permission_mic_blocked_message">语音备忘录无法使用麦克风。若要录音，请在设置的“权限”中允许使用麦克风。</string>
+  <string name="permission_location_title">位置访问权限</string>
+  <string name="permission_location_blocked_message">语音备忘录无法使用你的位置。若要在录音中加入位置信息，请在设置的“权限”中允许使用位置。</string>
   <string name="permission_media_title">音频访问权限</string>
   <string name="permission_media_message">语音备忘录需要访问音频文件才能显示你的录音。</string>
 </resources>

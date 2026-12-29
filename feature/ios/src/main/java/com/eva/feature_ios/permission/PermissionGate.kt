@@ -43,15 +43,18 @@ import com.eva.feature_ios.R
  *
  * @param onBlocked Called when android refused without asking, only the system settings can
  * grant the permission then
+ * @param onGranted Called when the user allows it after [PermissionState.onRequest]
  */
 @Composable
 internal fun rememberPermissionState(
 	permission: String,
 	onBlocked: () -> Unit = {},
+	onGranted: () -> Unit = {},
 ): PermissionState {
 	val context = LocalContext.current
 	val activity = LocalActivity.current
 	val currentOnBlocked by rememberUpdatedState(onBlocked)
+	val currentOnGranted by rememberUpdatedState(onGranted)
 
 	var isGranted by remember(permission) { mutableStateOf(context.hasPermission(permission)) }
 
@@ -69,7 +72,8 @@ internal fun rememberPermissionState(
 		contract = ActivityResultContracts.RequestPermission(),
 		onResult = { result ->
 			isGranted = result
-			if (!result && !hadRationale && !activity.showsRationale(permission)) currentOnBlocked()
+			if (result) currentOnGranted()
+			else if (!hadRationale && !activity.showsRationale(permission)) currentOnBlocked()
 		},
 	)
 

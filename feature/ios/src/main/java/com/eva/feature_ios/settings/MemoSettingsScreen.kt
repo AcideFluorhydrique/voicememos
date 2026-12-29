@@ -1,5 +1,6 @@
 package com.eva.feature_ios.settings
 
+import android.Manifest
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,10 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.eva.cupertino.components.CupertinoActionSheet
+import com.eva.cupertino.components.CupertinoAlert
 import com.eva.cupertino.components.CupertinoDialogAction
 import com.eva.cupertino.components.CupertinoNavBar
 import com.eva.cupertino.components.CupertinoRow
@@ -40,6 +43,8 @@ import com.eva.datastore.domain.models.RecorderAudioSettings
 import com.eva.datastore.domain.models.RecorderFileSettings
 import com.eva.feature_ios.R
 import com.eva.feature_ios.home.composables.RenameMemoDialog
+import com.eva.feature_ios.permission.openAppSettings
+import com.eva.feature_ios.permission.rememberPermissionState
 import com.eva.recordings.domain.utils.RecordingFileNames
 import java.time.LocalDateTime
 
@@ -57,6 +62,14 @@ internal fun MemoSettingsScreen(
 
 	var showEncoderSheet by rememberSaveable { mutableStateOf(false) }
 	var showMicrophoneSheet by rememberSaveable { mutableStateOf(false) }
+	// the switch used to be on without the permission, no recording ever got a location then
+	val context = LocalContext.current
+	var showLocationAlert by rememberSaveable { mutableStateOf(false) }
+	val locationPermission = rememberPermissionState(
+		permission = Manifest.permission.ACCESS_COARSE_LOCATION,
+		onBlocked = { showLocationAlert = true },
+		onGranted = { onEvent(MemoSettingsEvent.OnAddLocationChange(true)) },
+	)
 	var showPrefixDialog by rememberSaveable { mutableStateOf(false) }
 	var showNamingFormatSheet by rememberSaveable { mutableStateOf(false) }
 	var showFolderSheet by rememberSaveable { mutableStateOf(false) }
@@ -174,9 +187,12 @@ internal fun MemoSettingsScreen(
 						title = stringResource(R.string.settings_add_location),
 						trailing = {
 							CupertinoSwitch(
-								checked = audioSettings.addLocationInfoInRecording,
+								checked = audioSettings.addLocationInfoInRecording &&
+										locationPermission.isGranted,
 								onCheckedChange = { enabled ->
-									onEvent(MemoSettingsEvent.OnAddLocationChange(enabled))
+									if (enabled && !locationPermission.isGranted)
+										locationPermission.onRequest()
+									else onEvent(MemoSettingsEvent.OnAddLocationChange(enabled))
 								},
 								modifier = Modifier.testTag("switch_add_location"),
 							)
@@ -295,6 +311,21 @@ internal fun MemoSettingsScreen(
 					onClick = { onEvent(MemoSettingsEvent.OnFolderChange(folder)) },
 				)
 			},
+		)
+	}
+
+	if (showLocationAlert) {
+		CupertinoAlert(
+			title = stringResource(R.string.permission_location_title),
+			message = stringResource(R.string.permission_location_blocked_message),
+			onDismissRequest = { showLocationAlert = false },
+			actions = listOf(
+				CupertinoDialogAction(text = stringResource(R.string.action_cancel), onClick = {}),
+				CupertinoDialogAction(
+					text = stringResource(R.string.action_open_settings),
+					onClick = context::openAppSettings,
+				),
+			),
 		)
 	}
 
